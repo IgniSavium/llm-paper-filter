@@ -1,13 +1,24 @@
 [
   {
+    "date": "2026-12-01",
+    "url": "reports/report_2026-12-01.html",
+    "papers": 76,
+    "score_5_counts": {
+      "MechInterp": 29,
+      "CompGen": 3,
+      "Reasoning": 16,
+      "Systems": 31
+    }
+  },
+  {
     "date": "2026-11-30",
     "url": "reports/report_2026-11-30.html",
-    "papers": 75,
+    "papers": 72,
     "score_5_counts": {
       "MechInterp": 26,
       "CompGen": 5,
       "Reasoning": 14,
-      "Systems": 31
+      "Systems": 28
     }
   },
   {
