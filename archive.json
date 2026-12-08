@@ -1,5 +1,14 @@
 [
   {
+    "date": "2026-12-03",
+    "url": "reports/report_2026-12-03.html",
+    "papers": 16,
+    "score_5_counts": {
+      "MechInterp": 14,
+      "CompGen": 2
+    }
+  },
+  {
     "date": "2026-12-02",
     "url": "reports/report_2026-12-02.html",
     "papers": 51,
@@ -8,7 +17,9 @@
       "CompGen": 2,
       "Reasoning": 13,
       "Systems": 18
-    }
+    },
+    "report_generation_sha256": "b2740838d352e53ed471c5431b384f73621b0a5181ef7d0a9c3686a141e61bbc",
+    "html_sha256": "fdbf59bf8e02b898d56a83a3da50f103685863f81accee06449eff1cfd80b689"
   },
   {
     "date": "2026-12-01",
@@ -19,7 +30,9 @@
       "CompGen": 3,
       "Reasoning": 16,
       "Systems": 29
-    }
+    },
+    "report_generation_sha256": "b148a63d5d607cedeaf0d609b6eed9380a458e3eee827dd772fae7fbf234e16f",
+    "html_sha256": "cdb2f598c09aa11f54203bc30dcaee43d5294943283be1680d06336395ea2b76"
   },
   {
     "date": "2026-11-30",
@@ -30,7 +43,9 @@
       "CompGen": 5,
       "Reasoning": 14,
       "Systems": 28
-    }
+    },
+    "report_generation_sha256": "089cbe567851c556daff28f06b6e4490d052084ed8529d4d210627ea6fb5f6a3",
+    "html_sha256": "360a1dcb71ac5a20432e799077027694f56e5e2fee9d83d841f86e22d81f5095"
   },
   {
     "date": "2026-11-29",
@@ -77,7 +92,9 @@
       "CompGen": 2,
       "Reasoning": 9,
       "Systems": 11
-    }
+    },
+    "report_generation_sha256": "64d6379afc339a6a3114b6ddf24eb995dd339c1d963820d5b43ec0ca59072333",
+    "html_sha256": "f3192808f2a714e0edb0aa5ef96f4c437151fc74d47f2cddde9d46dec5b5f7ba"
   },
   {
     "date": "2026-11-25",
@@ -88,7 +105,9 @@
       "CompGen": 2,
       "Reasoning": 7,
       "Systems": 11
-    }
+    },
+    "report_generation_sha256": "8d0e38e342a845c9564a383b507ee3a8b615533beff8c7cf8ba94dd1b66ad3c6",
+    "html_sha256": "675f4befe2eadd1c12d3606bece8e15c9c5505c19dbe0488e29b6343831a2d48"
   },
   {
     "date": "2026-11-24",
@@ -99,7 +118,9 @@
       "CompGen": 4,
       "Reasoning": 20,
       "Systems": 30
-    }
+    },
+    "report_generation_sha256": "db4c85144af2257ec0cd67ed9b7b99692b9f1eb5515c3fb9ecfd6141037dc403",
+    "html_sha256": "79974761d6978d9dc2cdbcb92fc5ea76e88a50d98a4da8e2b9fc6bbe87f5428f"
   },
   {
     "date": "2026-11-23",
@@ -110,7 +131,9 @@
       "CompGen": 0,
       "Reasoning": 10,
       "Systems": 14
-    }
+    },
+    "report_generation_sha256": "eb810b0ffc85f4d2e6f26aa7f673db297bcb36e426bc05ac3fd1bac396416ac3",
+    "html_sha256": "559347c12d40d6c2813eae50db06f12f5b7b3390a73e0e8dfcca94aa7fd5784d"
   },
   {
     "date": "2026-11-22",
@@ -145,7 +168,9 @@
       "CompGen": 2,
       "Reasoning": 13,
       "Systems": 7
-    }
+    },
+    "report_generation_sha256": "17c3dda3befe2e34320f50b64e3ae25aa7e2301c97076ffafb35f559ee148ad0",
+    "html_sha256": "a4c6420b76d8010c2e3734a88188cc6e7b6e739a5d8d34b7c2b83448940af2bd"
   },
   {
     "date": "2026-11-19",
@@ -156,7 +181,9 @@
       "CompGen": 1,
       "Reasoning": 10,
       "Systems": 10
-    }
+    },
+    "report_generation_sha256": "4680ce320b8cd9aff3b6dc44bf68086a2b516d2e1a0a26af228db0cda23e9ce9",
+    "html_sha256": "9d3b5cc497afc82bbb73c224fc8ba5cb6a237acd33994c55b7176f5d40c559b0"
   },
   {
     "date": "2026-11-18",
@@ -167,7 +194,9 @@
       "CompGen": 2,
       "Reasoning": 13,
       "Systems": 4
-    }
+    },
+    "report_generation_sha256": "76b56c520f29440c4a7f4adcc82ef6e20158a05062534a9e11fed12e94b3493d",
+    "html_sha256": "00dcb311634d62c89db69762cc7410ff621de1258957cb455f0e72a6b84d6e68"
   },
   {
     "date": "2026-11-17",
@@ -178,7 +207,9 @@
       "CompGen": 4,
       "Reasoning": 18,
       "Systems": 22
-    }
+    },
+    "report_generation_sha256": "0d0cf19eb42cad5f3ce12e906e5d36ad5a6601ca2dbbccdefa758264724762ff",
+    "html_sha256": "88fab283b12954578a39eeb52017ee355529e4a4bb8e90bb40218dad45a9ce42"
   },
   {
     "date": "2026-11-16",
@@ -189,7 +220,9 @@
       "CompGen": 1,
       "Reasoning": 4,
       "Systems": 5
-    }
+    },
+    "report_generation_sha256": "1dc478cac24dce87f6cb06a8da726391335856bee7354050c12b57d440184c72",
+    "html_sha256": "661f50a21533257bdebce77dcaae044441024d35ead709845c32bf132c120fa9"
   },
   {
     "date": "2026-11-15",
@@ -224,7 +257,9 @@
       "CompGen": 4,
       "Reasoning": 4,
       "Systems": 13
-    }
+    },
+    "report_generation_sha256": "0b957249819125dca7dfc84252d2b16635e6de52785657782a34f3588035ce7b",
+    "html_sha256": "95c71c0bd456616b030496c4722dd0fdaa661dd6a0674c3711927a9f6d1af847"
   },
   {
     "date": "2026-11-12",
@@ -247,7 +282,9 @@
       "CompGen": 2,
       "Reasoning": 4,
       "Systems": 12
-    }
+    },
+    "report_generation_sha256": "cd8f7f64a0c56a6639c111416777e3231e7cbc5a847721a761da2552c89f5733",
+    "html_sha256": "92344cba32f45d62fe488ec44fb7c6b94296d1b8aa949bdeff3169c0d49d22af"
   },
   {
     "date": "2026-11-10",
@@ -258,7 +295,9 @@
       "CompGen": 4,
       "Reasoning": 33,
       "Systems": 33
-    }
+    },
+    "report_generation_sha256": "06099edda074c935b1d1454070265df0f80d203d9e94e772ffcfac9d4e190e71",
+    "html_sha256": "bc333777d0b61c7881d3543bb5af84ffcb492b4fe694e8b2ae05f8ced34c5791"
   },
   {
     "date": "2026-11-09",
@@ -269,7 +308,9 @@
       "CompGen": 3,
       "Reasoning": 13,
       "Systems": 13
-    }
+    },
+    "report_generation_sha256": "8d8654b7b775546f50b5b8cbbf607a95e073e632103619fb7678c25cf16c4632",
+    "html_sha256": "d648672f922522eb0b700070c36c781fce60ec8e9b8ca0d1488fcb8db236f88d"
   },
   {
     "date": "2026-11-08",
@@ -304,7 +345,9 @@
       "CompGen": 2,
       "Reasoning": 7,
       "Systems": 9
-    }
+    },
+    "report_generation_sha256": "75c718af641a777cdf549a7361d6bc7a3838460744e76bf1c66126e9d0568974",
+    "html_sha256": "f59fe88738393a4961006caf8b19c318117bec4fe1c8cfb551845925682c048e"
   },
   {
     "date": "2026-11-05",
@@ -315,7 +358,9 @@
       "CompGen": 1,
       "Reasoning": 11,
       "Systems": 12
-    }
+    },
+    "report_generation_sha256": "08f6d9e73357a63dae0b0ceceb41558301cceb3def4eb95a38d43684d1c6f102",
+    "html_sha256": "138e89f17ff875f6d57cf66b25bc57393da910a266c6101812426ddac2df822b"
   },
   {
     "date": "2026-11-04",
@@ -326,7 +371,9 @@
       "CompGen": 1,
       "Reasoning": 11,
       "Systems": 19
-    }
+    },
+    "report_generation_sha256": "d2beaa5671eeb613a0c8227a2de03fdc38839dda6364f41e25d61d4d582af531",
+    "html_sha256": "e1b9f2e2070ca68471cd3fd8a066b96fe1e61b6cc9a25d3e7ac5cbb3e79efb1d"
   },
   {
     "date": "2026-11-03",
@@ -337,7 +384,9 @@
       "CompGen": 4,
       "Reasoning": 25,
       "Systems": 28
-    }
+    },
+    "report_generation_sha256": "840fcc51f6c7f9c4ee43343d7a97d154b38b42c9d628449eda00896570dc98c9",
+    "html_sha256": "77bb113e4515420802c2ec2df3b304427619a454d8a1966ba0770d8a71753ad8"
   },
   {
     "date": "2026-11-02",
@@ -348,7 +397,9 @@
       "CompGen": 0,
       "Reasoning": 14,
       "Systems": 7
-    }
+    },
+    "report_generation_sha256": "b3e9f1e093e782874c42cdc59c9044f3afb1ff18f061f544037b74d8ab7d6e39",
+    "html_sha256": "22e6aa5959c3c49b2c0ca291c494eca8036f6cbdc2ece39e4aa4008afd3b68be"
   },
   {
     "date": "2026-11-01",
@@ -383,7 +434,9 @@
       "CompGen": 3,
       "Reasoning": 20,
       "Systems": 17
-    }
+    },
+    "report_generation_sha256": "02c93f0f395a2de6a5ac73d25524c4e182ce1b4d74b07808239241a8080e1222",
+    "html_sha256": "fa689e76fc1c8c73e9f03093e0a46304c2695c8d87e22b29ca0533d896c574e8"
   },
   {
     "date": "2026-10-29",
@@ -406,7 +459,9 @@
       "CompGen": 1,
       "Reasoning": 14,
       "Systems": 12
-    }
+    },
+    "report_generation_sha256": "d81efbc8b771de03cd2779d838b0bcbc3fa77e047d653398bfb8ec92f3dff126",
+    "html_sha256": "0a650b2910b2dacc07b5a7840f5039d47ced33c3f132ce06a18fc1f1d4d3bd31"
   },
   {
     "date": "2026-10-27",
@@ -417,7 +472,9 @@
       "CompGen": 4,
       "Reasoning": 23,
       "Systems": 23
-    }
+    },
+    "report_generation_sha256": "279acf660eaf125c27e5f285553f25d3ea97db78fbe2e461d03fa3260a441985",
+    "html_sha256": "f1b1d9e818e4e22bd06c246538a19b1dbeff0577e8b57e99fc6d08e0f86ef5d3"
   },
   {
     "date": "2026-10-26",
@@ -428,7 +485,9 @@
       "CompGen": 1,
       "Reasoning": 2,
       "Systems": 9
-    }
+    },
+    "report_generation_sha256": "5a9763c2864835271a4b77689cc9218d64bbaa57ea9c48096135da236bf7022e",
+    "html_sha256": "4529745377bcd150b571956886b32ff1463f3b784ab1c44a4417dc9d7a0d3de0"
   },
   {
     "date": "2026-10-25",
@@ -463,7 +522,9 @@
       "CompGen": 1,
       "Reasoning": 11,
       "Systems": 14
-    }
+    },
+    "report_generation_sha256": "9ae633e4fec3ccb01573695b05549a2afa1b3e6e4ea7f493a5e2be336abffe26",
+    "html_sha256": "8a0de0ada9f7e20558a93d1f774ce45eba56fdd16e20f18a32bf2166fc171124"
   },
   {
     "date": "2026-10-22",
@@ -474,7 +535,9 @@
       "CompGen": 1,
       "Reasoning": 10,
       "Systems": 10
-    }
+    },
+    "report_generation_sha256": "b9f1a98832000e34460e4022424f4ac937f3353e2efe7526342eb609e1febfdf",
+    "html_sha256": "9577befecc9d03372e27284eda5611e99b1a06437f9af1947d5fda939f733422"
   },
   {
     "date": "2026-10-21",
@@ -485,7 +548,9 @@
       "CompGen": 1,
       "Reasoning": 11,
       "Systems": 17
-    }
+    },
+    "report_generation_sha256": "431cdebecdb8dee37c4e13057e9edf9df052e4153fd15201255386b9c069bbb7",
+    "html_sha256": "bccbeea57862c268195002844f04b842a0a815e53aaf57d7db2d9d44980319cc"
   },
   {
     "date": "2026-10-20",
@@ -496,7 +561,9 @@
       "CompGen": 8,
       "Reasoning": 31,
       "Systems": 28
-    }
+    },
+    "report_generation_sha256": "cabe7a7ce049972ae50055f055e6ac6e449f7f659af2bba8a7e6b3610b9dcda2",
+    "html_sha256": "d2497d331345e09e281a85a6505a0495a15c7f81b2434f8f03d9901f9c596651"
   },
   {
     "date": "2026-10-19",
@@ -507,7 +574,9 @@
       "CompGen": 2,
       "Reasoning": 12,
       "Systems": 10
-    }
+    },
+    "report_generation_sha256": "9d3eb7572e4c9cbe0e0c41b0e2389b2f400363f147a35a91c371e824a979e9ff",
+    "html_sha256": "802c8e7d2c37f814171e9adf0522d3859cfbd72cb4572a3ef3f7a7def0753327"
   },
   {
     "date": "2026-10-18",
@@ -542,7 +611,9 @@
       "CompGen": 3,
       "Reasoning": 11,
       "Systems": 20
-    }
+    },
+    "report_generation_sha256": "17c1e5af1dfaf32360f592e7e9d1841d0c6353892536884de8aebcb0b07403f3",
+    "html_sha256": "e0ceb4588da5bc1eb7194a03db0ae18f6f8cd96a813d9e41956a659ab29809e9"
   },
   {
     "date": "2026-10-15",
@@ -553,7 +624,9 @@
       "CompGen": 6,
       "Reasoning": 20,
       "Systems": 19
-    }
+    },
+    "report_generation_sha256": "5a7987926b67c786bda2f6b38e5135738fa342d87ffee843eff0db6c27b48e29",
+    "html_sha256": "6e5edaa97bee1f55d82def796c89a771bbe0472e9fc59b7f8b004131da6760e7"
   },
   {
     "date": "2026-10-14",
@@ -564,7 +637,9 @@
       "CompGen": 10,
       "Reasoning": 49,
       "Systems": 43
-    }
+    },
+    "report_generation_sha256": "49349b8eb8940cf94cc4baffcec72740beb4a3b84293e56da62b98858ba1bce5",
+    "html_sha256": "3f5c8c45665a073fd9152b9504297a80e8a9b7287217ca67df70ebe89009d591"
   },
   {
     "date": "2026-10-13",
@@ -587,7 +662,9 @@
       "CompGen": 1,
       "Reasoning": 11,
       "Systems": 14
-    }
+    },
+    "report_generation_sha256": "479588ca15985c0dba5c50f48079a43fd04c5e2f0c9df0abe0bd762e1339503d",
+    "html_sha256": "5a4b68759152c35901421804a9492593b3c5d1559fe8af769fb80d1a46098d5d"
   },
   {
     "date": "2026-10-11",
@@ -622,7 +699,9 @@
       "CompGen": 1,
       "Reasoning": 16,
       "Systems": 19
-    }
+    },
+    "report_generation_sha256": "abf778d9db8f97cbabd3b2704b021a0193cca46db001ded9f7b4fa35712afdf5",
+    "html_sha256": "3e75302828c7dfaf57b9e0b0f304def360ead6574505482c3f303913793e13b8"
   },
   {
     "date": "2026-10-08",
@@ -633,6 +712,8 @@
       "CompGen": 4,
       "Reasoning": 14,
       "Systems": 16
-    }
+    },
+    "report_generation_sha256": "e5a9917c5567637c6aa848aa6e9c8c9256d993a16a7d9008ced2ad376ecdfeb1",
+    "html_sha256": "44088d3797ec087919b0439347e253b5b67327cef0ac2af08f4df03d48c76af7"
   }
 ]
