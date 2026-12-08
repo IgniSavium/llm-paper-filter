@@ -12,7 +12,7 @@ from urllib.parse import urlparse
 import os
 import shutil
 
-from daily_arxiv.filtering.prompts import CATEGORIES, PROMPT_SHA256, category_labels, evaluation_score, DEFAULT_FILTER_EXPRESSION, report_categories
+from daily_arxiv.filtering.prompts import CATEGORIES, PROMPT_SHA256, category_labels, DEFAULT_FILTER_EXPRESSION, report_categories
 from daily_arxiv.math_text import MATH_PATTERN, normalize_math_source
 
 
@@ -148,26 +148,19 @@ def math_assets():
     return css, js
 
 
-READING_ICON_NAMES = {'优先读': 'arrow-up', '可选读': 'arrow-right', '暂缓读': 'arrow-down'}
-
-
-@lru_cache(maxsize=8)
-def reading_svg(priority):
+@lru_cache(maxsize=6)
+def priority_marker(priority):
     if priority in ('①', '②', '③', '④', '⑤'):
         rank = ('①', '②', '③', '④', '⑤').index(priority) + 1
         return f'<span class="priority-level" data-priority-level="{rank}">{rank}</span>'
-    name = READING_ICON_NAMES.get(priority)
-    if name is None:
-        return '?'
-    source = (Path(__file__).resolve().parents[1] / 'vendor' / 'lucide' / f'{name}.svg').read_text()
-    return source.replace('<svg', f'<svg data-icon="{name}" aria-hidden="true" focusable="false"', 1).strip()
+    return '?'
 
 
 def reading_icon(priority, class_name='reading-icon'):
     from daily_arxiv.filtering.authors import PRIORITY_DESCRIPTIONS
     label = escape(priority + (' · ' + PRIORITY_DESCRIPTIONS[priority] if priority in PRIORITY_DESCRIPTIONS else ''), quote=True)
     return (f'<span class="{class_name}" title="{label}" role="img" '
-            f'aria-label="阅读建议：{label}">{reading_svg(priority)}</span>')
+            f'aria-label="阅读建议：{label}">{priority_marker(priority)}</span>')
 
 
 def author_markup(analysis):
@@ -176,15 +169,9 @@ def author_markup(analysis):
         return ''
     from daily_arxiv.filtering.authors import validate_author_analysis
     validate_author_analysis(analysis)
-    if 'first_author_level' in analysis:
-        specs = (('first_author_reason', 'first_author_level', '一作发表'),
-                 ('other_authors_reason', 'other_authors_influential', '其他作者'),
-                 ('institution_reason', 'institution_influential', '学校机构'))
-    elif 'first_author_published' in analysis:
-        specs = (('first_author_reason', 'first_author_published', 'A · 一作'),
-                 ('team_reason', 'team_influential', 'B · 团队'))
-    else:
-        specs = (('scholars', None, '知名学者'), ('institutions', None, '主要机构'), ('core_authors', None, '核心作者'))
+    specs = (('first_author_reason', 'first_author_level', '一作发表'),
+             ('other_authors_reason', 'other_authors_influential', '其他作者'),
+             ('institution_reason', 'institution_influential', '学校机构'))
     status_labels = {'积累深厚': '积累深厚', '已达标': '发表达标', '未达标': '尚未达标',
                      '是': '有影响力', '否': '未见依据', '未知': '未能确认'}
     source_number = 0
@@ -214,21 +201,16 @@ def author_markup(analysis):
             factor_sources += shared_sources
         inline_sources = (f' <span class="author-sources">{source_links(factor_sources)}</span>'
                           if factor_sources else '')
-        if flag:
-            raw = analysis[flag]
-            # The model may echo its categorical answer before the evidence.
-            text = re.sub(r'^\s*' + re.escape(raw) + r'\s*[:：;；。．,，、]\s*', '', text)
-            status = status_labels[raw]
-            if flag == 'first_author_published':
-                status = '发表达标' if raw == '是' else '尚未达标'
-            tone = ' answer-muted' if raw in ('否', '未知', '未达标') else ''
-            facts.append(f'<p class="author-fact with-answer"><strong>{label}</strong>'
-                         f'<span class="author-answer{tone}">{status}</span>'
-                         f'<span class="author-evidence">{escape(text)}'
-                         + inline_sources
-                         + '</span></p>')
-        else:
-            facts.append(f'<p class="author-fact"><strong>{label}</strong><span>{escape(text)}{inline_sources}</span></p>')
+        raw = analysis[flag]
+        # The model may echo its categorical answer before the evidence.
+        text = re.sub(r'^\s*' + re.escape(raw) + r'\s*[:：;；。．,，、]\s*', '', text)
+        status = status_labels[raw]
+        tone = ' answer-muted' if raw in ('否', '未知', '未达标') else ''
+        facts.append(f'<p class="author-fact with-answer"><strong>{label}</strong>'
+                     f'<span class="author-answer{tone}">{status}</span>'
+                     f'<span class="author-evidence">{escape(text)}'
+                     + inline_sources
+                     + '</span></p>')
     parts = ''.join(facts)
     if analysis.get('qualifying_papers'):
         evidence = ''.join(
@@ -236,12 +218,8 @@ def author_markup(analysis):
             f"<p>{escape(item['major_author_evidence'])}</p>{source_links(item.get('sources', [{'title': item['title'], 'url': item['url']}]))}</li>"
             for item in analysis['qualifying_papers'])
         parts += '<details><summary>一作历史成果证据</summary><ol>' + evidence + '</ol></details>'
-    extra = ''
-    if 'known' in analysis:
-        extra = '<p class="reading-verdict">' + reading_icon(analysis['priority']) + f'<span>{escape(analysis["reason"])}</span></p>'
-        extra += f'<p class="author-provenance">知名背景：{escape(analysis["known"])}</p>'
     return ('<details class="author-background" lang="zh-CN"><summary>作者与机构</summary>'
-            '<div class="author-content">' + parts + extra
+            '<div class="author-content">' + parts
             + '</div></details>')
 
 
@@ -251,17 +229,11 @@ def generate_mobile_html_report(translated_hits, target_date_str, save_dir, meta
     categories = CATEGORIES if conference_report else report_categories(translated_hits, metadata)
     threshold = 4 if conference_report else (metadata or {}).get('threshold_used', 4)
     def report_score(evaluation):
-        if conference_report:
-            return max((evaluation.get('scores', {}).get(c, 0) for c in categories), default=0)
-        return max((evaluation.get('scores', {}).get(c, 0) for c in categories), default=0) if evaluation.get('scores') else evaluation_score(evaluation)
+        return max((evaluation['scores'].get(c, 0) for c in categories), default=0)
     papers = sorted([p for p in translated_hits if report_score(p.get('eval', {})) >= threshold],
                     key=lambda p: report_score(p['eval']), reverse=True)
-    from daily_arxiv.filtering.authors import PRIORITIES, FOUR_TIER_PRIORITIES, LEGACY_PRIORITIES, AUTHOR_CONTRACT, PRIORITY_DESCRIPTIONS
-    five_tier = any('first_author_level' in p['eval'].get('author_analysis', {}) for p in papers) or (metadata or {}).get('author_analysis_contract') == AUTHOR_CONTRACT
-    display_priorities = (PRIORITIES if five_tier else FOUR_TIER_PRIORITIES
-                          if any('first_author_published' in p['eval'].get('author_analysis', {}) for p in papers)
-                          else LEGACY_PRIORITIES)
-    numeric_tiers = display_priorities != LEGACY_PRIORITIES
+    from daily_arxiv.filtering.authors import PRIORITIES, PRIORITY_DESCRIPTIONS
+    display_priorities = PRIORITIES
     if not conference_report:
         def author_order(paper):
             a = paper['eval'].get('author_analysis', {})
@@ -282,17 +254,14 @@ def generate_mobile_html_report(translated_hits, target_date_str, save_dir, meta
         if scores:
             scores = {c: scores[c] for c in categories if c in scores}
         score = report_score(evaluation)
-        if scores:
-            badges = "".join(f'<span class="tag{" tag-low" if scores[c] < threshold else ""}" data-tag="{c}">{c} {scores[c]}/5</span>' for c in categories if c in scores)
-        else:
-            badges += '<span class="status">历史总分；方向未评分</span>'
+        badges = "".join(f'<span class="tag{" tag-low" if scores[c] < threshold else ""}" data-tag="{c}">{c} {scores[c]}/5</span>' for c in categories if c in scores)
         analysis = evaluation.get('author_analysis') if not conference_report else None
         priority = analysis.get('priority', '未分析') if analysis else '未分析'
         author_section = author_markup(analysis)
         if has_author_analysis:
             rank = display_priorities.index(priority) if priority in display_priorities else len(display_priorities)
             badges += reading_icon(priority, f'reading-icon reading-tag reading-{rank}')
-        score_caption = "/5" if scores else "/5 历史总分"
+        score_caption = "/5"
         status = paper.get("status", "Update")
         url = paper.get("url", "")
         reading_source = 'OpenReview' if urlparse(url).hostname == 'openreview.net' else 'arXiv'
@@ -336,10 +305,6 @@ def generate_mobile_html_report(translated_hits, target_date_str, save_dir, meta
   <footer><span class="result-position" aria-label="当前筛选中的位置">{index}/{len(papers)}</span>{official_link}<a href="{escape(url, quote=True)}" target="_blank" rel="noopener noreferrer">在 {reading_source} 阅读 ↗</a></footer>
 </article>''')
     template = TEMPLATE_PATH.read_text(encoding="utf-8")
-    if has_author_analysis:
-        icon_license = (Path(__file__).resolve().parents[1] / 'vendor/lucide/LICENSE').read_text()
-        template = template.replace('<head>', '<head>\n<!-- Lucide icon license\n'
-                                    + icon_license.replace('--', '- -') + '\n--> ', 1)
     direction_options = "".join(
         f'<div class="direction-row"><label class="direction-name" for="{c}-mode">{c}</label>'
         f'<select id="{c}-mode" data-direction-mode="{c}" aria-label="{c} 匹配方式">'
@@ -361,17 +326,16 @@ def generate_mobile_html_report(translated_hits, target_date_str, save_dir, meta
     author_controls = ''
     default_expression = DEFAULT_FILTER_EXPRESSION
     if has_author_analysis:
-        author_controls = '<div class="direction-row reading-filters"><span class="direction-name">' + ('阅读优先级' if numeric_tiers else '阅读建议') + '</span><div class="priority-options">' + ''.join(
+        author_controls = '<div class="direction-row reading-filters"><span class="direction-name">阅读优先级</span><div class="priority-options">' + ''.join(
             f'<label class="filter-chip reading-chip" title="{escape(label + (" · " + PRIORITY_DESCRIPTIONS[label] if label in PRIORITY_DESCRIPTIONS else ""), quote=True)}"><input type="checkbox" aria-label="{label}" data-reading-priority="{label}"'
-            + (' checked' if label in display_priorities[:2] else '') + f'><span aria-hidden="true">{reading_svg(label)}</span></label>'
+            + (' checked' if label in display_priorities[:2] else '') + f'><span aria-hidden="true">{priority_marker(label)}</span></label>'
             for label in (*display_priorities, '未分析') if label != '未分析' or any(
                 not p['eval'].get('author_analysis') for p in papers)) + '</div></div>'
-        priority_field = '优先级' if numeric_tiers else '阅读建议'
-        default_expression = f'({DEFAULT_FILTER_EXPRESSION}) AND ({priority_field}={display_priorities[0]} OR {priority_field}={display_priorities[1]})'
+        default_expression = f'({DEFAULT_FILTER_EXPRESSION}) AND (优先级=① OR 优先级=②)'
     template = template.replace('{{AUTHOR_FILTERS}}', author_controls)
     template = template.replace('方向与分数筛选', '筛选条件')
     template = template.replace('(MechInterp=5 OR CompGen=4) AND NOT Systems=5',
-                                ('(MechInterp=5 OR CompGen=5) AND 优先级=①' if numeric_tiers else '(MechInterp=5 OR CompGen=5) AND 阅读建议=优先读') if has_author_analysis else DEFAULT_FILTER_EXPRESSION)
+                                '(MechInterp=5 OR CompGen=5) AND 优先级=①' if has_author_analysis else DEFAULT_FILTER_EXPRESSION)
     content = template.replace("{{DATE}}", escape(display_label)).replace("{{DIRECTION_OPTIONS}}", direction_options)
     source_note = ''
     if (metadata or {}).get('discovery_method') == 'neurips_official_website':
@@ -382,13 +346,9 @@ def generate_mobile_html_report(translated_hits, target_date_str, save_dir, meta
     content = content.replace('{{SOURCE_NOTE}}', source_note)
     content = content.replace("{{DEFAULT_EXPRESSION}}", escape(default_expression, quote=True))
     content = content.replace("{{DEFAULT_EXPRESSION_JSON}}", json.dumps(default_expression))
-    legacy = any("categories" not in p.get("eval", {}) and "category" in p.get("eval", {}) for p in papers)
-    note = ("历史两类分类结果：Reasoning 和 Systems 尚未单独评估。更新分类需要重新筛选原始论文。"
-            if legacy else "各方向独立选择 4 分、5 分或 4 和 5 分，支持 AND / OR / NOT；自定义表达式支持括号，裸方向名表示 4 或 5 分")
+    note = "各方向独立选择 4 分、5 分或 4 和 5 分，支持 AND / OR / NOT；自定义表达式支持括号，裸方向名表示 4 或 5 分"
     if has_author_analysis:
-        note += (' · ① 一作≥3篇，② 一作1–2篇，③ 其他作者有影响力，④ 仅机构有影响力，⑤ 均未达标；历史成果均为主要作者顶会／顶刊正式发表，排除本篇。' if five_tier else ' · 默认显示①②，按编号排序。' if numeric_tiers else ' · 默认显示优先读、可选读。')
-    if any(not p["eval"].get("scores") for p in papers):
-        note = "历史总分结果：没有独立方向分数，方向筛选需重新评分。"
+        note += ' · ① 一作≥3篇，② 一作1–2篇，③ 其他作者有影响力，④ 仅机构有影响力，⑤ 均未达标；历史成果均为主要作者顶会／顶刊正式发表，排除本篇。'
     if metadata and metadata.get("filter_prompt_sha256") not in (None, PROMPT_SHA256):
         note = "这份报告使用此前版本的研究兴趣与评分规则；更新规则需要重新筛选原始论文。"
     elif not papers and not (metadata and metadata.get("filter_categories") == list(CATEGORIES)):
@@ -396,22 +356,14 @@ def generate_mobile_html_report(translated_hits, target_date_str, save_dir, meta
     if metadata and metadata.get("source") == "recently_public":
         dates = metadata["submission_date_range"]
         kind = metadata.get('batch_kind')
-        if kind == 'daily_announcements':
-            note += f" · arXiv 当日公告：{metadata['announcement_date']}（官方公告日期）；首次发布与版本更新"
-        elif kind == 'catch_up_announcements':
-            note += f" · 补抓公告：{metadata['announcement_date']}（官方公告日期）；本次收录：{metadata['collected_on']}（北京时间）"
-        elif kind == 'latest_updates':
+        if kind == 'latest_updates':
             note += f" · 最新论文版本；收录日期：{metadata['collected_on']}（北京时间）"
-        elif kind == 'catch_up':
-            note += f" · 补抓批次：{target_date_str}（北京时间）；公告日期未确认，不计入当日公告"
         else:
             note += f" · 本次抓取日期：{target_date_str}（北京时间）"
         note += f"；版本提交时间：{dates[0]} 至 {dates[1]}"
         if metadata.get('metadata_datestamp_range'):
             changed = metadata['metadata_datestamp_range']
             note += f"；公开元数据修改日期：{changed[0]} 至 {changed[1]}（UTC）"
-    if metadata and metadata.get("source") == "initial_backfill":
-        note += f" · 首次回补日期：{metadata['backfilled_on']}（北京时间）；版本提交日期：{target_date_str}"
     if metadata and metadata.get('date_basis') == 'metadata_datestamp':
         note += f" · OAI 元数据修改日期：{target_date_str}（服务端记录日期）；每篇论文仅保留最新版本，版本提交时间单独记录"
     if metadata and metadata.get('source') == 'openreview':

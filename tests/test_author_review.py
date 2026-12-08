@@ -7,7 +7,7 @@ import unittest
 from unittest.mock import patch
 
 from daily_arxiv.filtering.authors import (
-    enrich_authors, validate_author_analysis, validate_new_author_analysis, author_schema, AUTHOR_TEXT_LIMITS, derive_priority, derive_four_tier_priority, normalize_author_response, AUTHOR_PROMPT,
+    enrich_authors, validate_author_analysis, author_schema, AUTHOR_TEXT_LIMITS, derive_priority, normalize_author_response, AUTHOR_PROMPT,
 )
 from daily_arxiv.filtering import codex
 from daily_arxiv.filtering.pipeline import run_filter, result_schema
@@ -15,23 +15,6 @@ from daily_arxiv.filtering.prompts import CATEGORIES, SYSTEM_PROMPT, CONFERENCE_
 from daily_arxiv.fetching.snapshots import paper_info_digest, save_snapshot
 from daily_arxiv.reporting.artifacts import content_key, load_completed_report
 from daily_arxiv.reporting.html import author_markup
-
-
-def analysis(priority='可选读'):
-    return dict(scholars='已确认作者身份。', institutions='机构有一定研究基础。',
-                core_authors='第一作者已有发表记录。', known='否', priority=priority,
-                reason='作者具备一定研究基础。', search_status='completed',
-                sources=[dict(title='论文页面', url='https://arxiv.org/abs/2610.00001v1')])
-
-
-def tier_analysis(priority='②'):
-    flags={'①':('是','是'), '②':('是','否'), '③':('否','是'), '④':('否','否')}
-    a,b=flags[priority]
-    return dict(first_author_published=a, team_influential=b,
-                first_author_reason='一作有主要作者顶会正式发表。' if a=='是' else '未查到一作主要作者顶会／顶刊正式发表。',
-                team_reason='机构与合作者有较大影响力。' if b=='是' else '未查到知名机构或高影响力合作者。',
-                priority=priority, search_status='completed',
-                sources=[dict(title='论文页面',url='https://arxiv.org/abs/2610.00001v1')])
 
 
 def five_analysis(priority='②'):
@@ -131,12 +114,12 @@ class AuthorReviewTests(unittest.TestCase):
         self.assertEqual(list(self.root.rglob('*.json')), [])
 
     def test_source_urls_and_model_prose_are_safely_rendered(self):
-        invalid = analysis()
+        invalid = five_analysis()
         invalid['sources'][0]['url'] = 'javascript:alert(1)'
         with self.assertRaises(ValueError):
             validate_author_analysis(invalid)
-        value = analysis()
-        value['scholars'] = '<script>alert(1)</script>'
+        value = five_analysis()
+        value['first_author_reason'] = '<script>alert(1)</script>'
         self.assertIn('&lt;script&gt;', author_markup(value))
         self.assertNotIn('<script>', author_markup(value))
 
@@ -211,19 +194,12 @@ class AuthorReviewTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'supporting sources'):
             normalize_author_response(value, self.paper)
 
-    def test_independent_components_determine_all_four_tiers(self):
-        for tier, flags in {'①':('是','是'),'②':('是','否'),'③':('否','是'),'④':('否','否')}.items():
-            with self.subTest(tier=tier):
-                self.assertEqual(derive_four_tier_priority(*flags), tier)
-                validate_author_analysis(tier_analysis(tier))
-                invalid = dict(tier_analysis(tier), priority='④' if tier!='④' else '①')
-                with self.assertRaisesRegex(ValueError, 'does not match'):
-                    validate_author_analysis(invalid)
-        validate_author_analysis(analysis())
-        with self.assertRaisesRegex(ValueError, 'three independent'):
-            validate_new_author_analysis(analysis())
 
     def test_five_tier_matrix_and_verified_publication_counts(self):
+        with self.assertRaisesRegex(ValueError, 'three-component'):
+            validate_author_analysis({})
+        with self.assertRaisesRegex(ValueError, 'does not match'):
+            validate_author_analysis(dict(five_analysis('①'), priority='⑤'))
         for level in ('积累深厚','已达标','未达标'):
             for other in ('是','否'):
                 for institution in ('是','否'):
@@ -231,23 +207,23 @@ class AuthorReviewTests(unittest.TestCase):
                     self.assertEqual(derive_priority(level,other,institution),tier)
                     value=five_analysis(tier)
                     value.update(other_authors_influential=other,institution_influential=institution)
-                    validate_new_author_analysis(value)
+                    validate_author_analysis(value)
         value=five_analysis('①')
         value['qualifying_papers']=value['qualifying_papers'][:1]
         with self.assertRaisesRegex(ValueError,'paper count'):
-            validate_new_author_analysis(value)
+            validate_author_analysis(value)
         value=five_analysis('①')
         value['qualifying_papers'][1]=dict(value['qualifying_papers'][0])
         with self.assertRaisesRegex(ValueError,'Duplicate'):
-            validate_new_author_analysis(value)
+            validate_author_analysis(value)
         value=five_analysis('②')
         value['qualifying_papers'][0].update(title=self.paper['title'])
         with self.assertRaisesRegex(ValueError,'current paper'):
-            validate_new_author_analysis(value,self.paper)
+            validate_author_analysis(value,self.paper)
         value=five_analysis('②')
         value['qualifying_papers'][0].update(url='https://arxiv.org/pdf/2610.00001v9.pdf')
         with self.assertRaisesRegex(ValueError,'current paper'):
-            validate_new_author_analysis(value,self.paper)
+            validate_author_analysis(value,self.paper)
 
     def test_status_labels_are_four_characters_and_echoes_are_removed(self):
         value=five_analysis('①')

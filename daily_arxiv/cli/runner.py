@@ -89,9 +89,6 @@ def run_updates(args):
                 output = model_dir / 'updates' / batch if batch else model_dir
                 ran = True
                 print(f'Completed report: {output / "html_reports" / ("report_" + date + ".html")}', flush=True)
-            if args.initial_backfill:
-                from daily_arxiv.reporting.backfill import backfill_daily_reports
-                backfill_daily_reports(model_dir, args.paper_info_dir, start, today, today, args.threshold)
             from daily_arxiv.reporting.latest import merge_latest_reports
             merge_latest_reports(model_dir, start, args.through_date or today, args.threshold)
             reports = sorted((p for p in model_dir.rglob('report_*.html') if 'archives' not in p.parts and '.history' not in p.parts),
@@ -113,7 +110,6 @@ def run_updates(args):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--date", help="Independently query a metadata modification date; default: recover latest versions through today")
-    parser.add_argument("--initial_backfill", action="store_true", help="One-time: merge completed recent versions into their UTC submission-date reading reports")
     parser.add_argument("--lookback_days", type=int, default=7, help="Overlap days for metadata synchronization; outages are automatically caught up")
     parser.add_argument("--from_date", help="Independently recover a date range, with one HTML per metadata date")
     parser.add_argument("--through_date", help="Last metadata date to query; defaults to today UTC")
@@ -168,12 +164,10 @@ def main(argv=None):
         parser.error("Dates must be YYYY-MM-DD and categories must be valid arXiv categories")
     if args.date is not None and (args.from_date or args.through_date):
         parser.error("--date cannot be combined with a date range")
-    if args.from_date and (args.sync_from or args.initial_backfill):
+    if args.from_date and args.sync_from:
         parser.error("Independent date ranges cannot be combined with incremental backfill options")
     if args.date is not None and (args.sync_from or tuple(args.categories) != DEFAULT_CATEGORIES):
         parser.error("--sync_from and custom --categories apply to automatic discovery only")
-    if args.initial_backfill and args.date is not None:
-        parser.error("--initial_backfill is only for automatic updates")
     args.paper_info_dir = args.paper_info_dir.resolve()
     if args.from_date:
         from datetime import datetime, timezone

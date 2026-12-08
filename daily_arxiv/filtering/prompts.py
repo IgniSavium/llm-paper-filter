@@ -170,9 +170,7 @@ def validate_evaluation(result):
 
 def evaluation_score(evaluation):
     """Maximum is a derived display/shortlist summary, never a direction score."""
-    if isinstance(evaluation.get('scores'), dict):
-        return max(evaluation['scores'].values())
-    return evaluation.get('relevance_score', 0)
+    return max(evaluation['scores'].values())
 
 
 def normalize_evaluation(evaluation):
@@ -184,15 +182,8 @@ def normalize_evaluation(evaluation):
 
 
 def category_labels(evaluation, threshold=4):
-    """Independent directions above threshold, with explicitly legacy label support."""
-    if isinstance(evaluation.get('scores'), dict):
-        return [category for category in evaluation['scores'] if evaluation['scores'][category] >= threshold]
-    if isinstance(evaluation.get("categories"), list):
-        return evaluation["categories"]
-    category = evaluation.get("category", "None")
-    if category == "Both":
-        return ["MechInterp", "CompGen"]
-    return [] if category in ("None", None, "") else [category]
+    """Independent directions meeting the display threshold."""
+    return [category for category, score in evaluation['scores'].items() if score >= threshold]
 
 
 def format_categories(evaluation):

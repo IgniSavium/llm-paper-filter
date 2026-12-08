@@ -351,10 +351,9 @@ def save_reports(papers, translated, target_date, threshold, save_dir, input_dig
     # Validate the entire translated set before replacing any report files.
     for paper in translated:
         validate_translated_paper(paper)
-    scoring_mode = "per_direction" if all(isinstance(p.get("eval", {}).get("scores"), dict) for p in papers) else "legacy_overall"
-    if scoring_mode == "per_direction":
-        for paper in papers:
-            validate_evaluation(paper["eval"])
+    scoring_mode = "per_direction"
+    for paper in papers:
+        validate_evaluation(paper["eval"])
     hits = sorted([paper for paper in papers if evaluation_score(paper["eval"]) >= threshold],
                   key=lambda paper: evaluation_score(paper["eval"]), reverse=True)
     translated = sorted(translated, key=lambda paper: evaluation_score(paper["eval"]), reverse=True)
@@ -446,9 +445,9 @@ def reuse_completed_input(save_dir, date, papers, *, minimum_threshold=None):
 
 
 SOURCE_METADATA_KEYS = (
-    'source', 'batch_id', 'batch_kind', 'discovered_at', 'announcement_date', 'date_basis',
+    'source', 'batch_id', 'batch_kind', 'discovered_at', 'date_basis',
     'discovery_method', 'collected_on', 'report_timezone', 'submission_date_range',
-    'arxiv_categories', 'metadata_datestamp_range', 'official_announcement_date_verified',
+    'arxiv_categories', 'metadata_datestamp_range',
     'note', 'query_start_utc', 'query_end_utc',
     'conference', 'conference_year', 'venueid', 'api_url', 'paper_status', 'track', 'fetched_at', 'coverage',
 )

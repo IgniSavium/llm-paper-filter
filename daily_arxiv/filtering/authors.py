@@ -57,8 +57,6 @@ completed 时 authors 非空，assessed_author 属于 authors，三项 summary �
 """
 AUTHOR_TEXT_LIMITS = {'first_author_reason': 100, 'other_authors_reason': 100, 'institution_reason': 100}
 PRIORITIES = ('①', '②', '③', '④', '⑤')
-FOUR_TIER_PRIORITIES = PRIORITIES[:4]
-LEGACY_PRIORITIES = ('优先读', '可选读', '暂缓读')
 FIRST_AUTHOR_LEVELS = ('积累深厚', '已达标', '未达标')
 PRIORITY_DESCRIPTIONS = {
     '①': '一作积累深厚：至少3篇主要作者顶会／顶刊正式成果',
@@ -77,12 +75,6 @@ def derive_priority(level, other_authors_influential, institution_influential):
     if level == '已达标':
         return '②'
     return '③' if other_authors_influential == '是' else '④' if institution_influential == '是' else '⑤'
-
-
-def derive_four_tier_priority(first_author_published, team_influential):
-    if first_author_published not in ('是', '否') or team_influential not in ('是', '否'):
-        raise ValueError('Author components must be 是 or 否')
-    return FOUR_TIER_PRIORITIES[(0 if first_author_published == '是' else 2) + (0 if team_influential == '是' else 1)]
 
 
 def author_schema():
@@ -108,7 +100,7 @@ def author_schema():
     })
 
 
-# Persist a compatible report shape; the model supplies facts, never derived ranks.
+# The model supplies facts; code derives the persisted publication level and rank.
 AUTHOR_RESULT_FIELDS = {
     *AUTHOR_TEXT_LIMITS, 'assessed_first_author', 'first_author_level',
     'other_authors_influential', 'institution_influential', 'qualifying_papers',
@@ -159,7 +151,7 @@ def normalize_author_response(payload, paper=None):
                                             value['institution_influential'])
     except (KeyError, TypeError, IndexError) as exc:
         raise ValueError('Incomplete structured author research') from exc
-    return validate_new_author_analysis(value, paper)
+    return validate_author_analysis(value, paper)
 
 
 def _validate_sources(sources):
@@ -212,27 +204,12 @@ def _validate_evidence(value, paper=None):
 
 
 def validate_author_analysis(value, paper=None):
-    if not isinstance(value, dict):
-        raise ValueError('Incomplete author analysis')
-    if 'first_author_level' in value:
-        if not AUTHOR_RESULT_FIELDS <= value.keys():
-            raise ValueError('Incomplete three-component author analysis')
-        text_fields = tuple(AUTHOR_TEXT_LIMITS)
-        if value['priority'] != derive_priority(value['first_author_level'], value['other_authors_influential'], value['institution_influential']):
-            raise ValueError('Priority does not match the three independent author components')
-        _validate_evidence(value, paper)
-    elif 'first_author_published' in value:
-        text_fields = ('first_author_reason', 'team_reason')
-        if not {*text_fields, 'first_author_published', 'team_influential', 'priority', 'search_status', 'sources'} <= value.keys():
-            raise ValueError('Incomplete historical four-tier analysis')
-        if value['priority'] != derive_four_tier_priority(value['first_author_published'], value['team_influential']):
-            raise ValueError('Priority does not match the two independent author components')
-    else:
-        text_fields = ('scholars', 'institutions', 'core_authors', 'reason')
-        if not {*text_fields, 'known', 'priority', 'search_status', 'sources'} <= value.keys():
-            raise ValueError('Incomplete historical author analysis')
-        if value['known'] not in ('是', '否') or value['priority'] not in LEGACY_PRIORITIES:
-            raise ValueError('Invalid historical author classification')
+    if not isinstance(value, dict) or not AUTHOR_RESULT_FIELDS <= value.keys():
+        raise ValueError('Incomplete three-component author analysis')
+    text_fields = tuple(AUTHOR_TEXT_LIMITS)
+    if value['priority'] != derive_priority(value['first_author_level'], value['other_authors_influential'], value['institution_influential']):
+        raise ValueError('Priority does not match the three independent author components')
+    _validate_evidence(value, paper)
     if value['search_status'] != 'completed':
         raise ValueError('Author web research unavailable; retry instead of assigning a reading suggestion')
     if any(not isinstance(value[k], str) or not value[k].strip() for k in text_fields):
@@ -253,13 +230,6 @@ def validate_author_analysis(value, paper=None):
     return value
 
 
-def validate_new_author_analysis(value, paper=None):
-    validate_author_analysis(value, paper)
-    if not AUTHOR_RESULT_FIELDS <= value.keys():
-        raise ValueError('New author reviews require three independent components')
-    return value
-
-
 def enrich_authors(papers, translated, client, cache_dir):
     """Only shortlisted papers are researched. Failures leave inference caches reusable."""
     evaluated, hits = copy.deepcopy(papers), copy.deepcopy(translated)
@@ -276,12 +246,12 @@ def enrich_authors(papers, translated, client, cache_dir):
                 saved = json.loads(path.read_text(encoding='utf-8'))
                 if (isinstance(saved, dict) and saved.get('contract') == AUTHOR_CONTRACT
                         and saved.get('paper_url') == paper['url']):
-                    value = validate_new_author_analysis(saved, record)
+                    value = validate_author_analysis(saved, record)
             except (ValueError, OSError, TypeError):
                 pass
         if value is None:
             print(f"Author research: {paper['title']}", flush=True)
-            value = validate_new_author_analysis(client.request_author_analysis(record), record)
+            value = validate_author_analysis(client.request_author_analysis(record), record)
             value = dict(value, contract=AUTHOR_CONTRACT, paper_url=paper['url'],
                          checked_at=datetime.now(timezone.utc).isoformat(), model=client.model)
             from daily_arxiv.filtering.pipeline import write_json

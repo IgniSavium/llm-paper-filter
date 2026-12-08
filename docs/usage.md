@@ -217,7 +217,7 @@ complete before results are saved; malformed XML, missing records, and invalid
 pagination remain errors. This reduces dependence on a single slow multi-day
 page, but cannot resolve an unavailable single-day endpoint.
 
-## Local models and legacy scripts
+## Local models
 
 The shared runner supports all three local models:
 
@@ -241,9 +241,6 @@ structured decoding as the GPT backend. Local requests are serialized for GPU sa
 when a batch exceeds the configured context budget. Local CLI options include
 `--max_model_len`, `--evaluation_tokens`, `--translation_tokens`, `--dtype`,
 and `--quantization`.
-`daily_arxiv/fetching/announcements.py` and `--initial_backfill` retain legacy RSS/submission-date
-utilities. Use OAI date queries for the current metadata-date reports.
-
 `daily_arxiv/daily_arxiv_filter.sh` is a portable compatibility wrapper that
 forwards its arguments to `run_daily_arxiv.py`. Configure proxies through the
 standard `HTTP_PROXY` / `HTTPS_PROXY` environment variables when needed.

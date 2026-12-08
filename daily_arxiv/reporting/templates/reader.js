@@ -137,8 +137,8 @@
    if (token === '阅读建议' || token === '优先级') {
     const operator=tokens[position++], literal=tokens[position++];
     const target=({'1':'①','2':'②','3':'③','4':'④','5':'⑤'})[literal] || literal;
-    if (!['=','!='].includes(operator) || !['①','②','③','④','⑤','优先读','可选读','暂缓读','未分析'].includes(target))
-     throw new Error('阅读建议支持 = 或 !=，选项为①②③④⑤，或历史阅读建议。');
+    if (!['=','!='].includes(operator) || !['①','②','③','④','⑤','未分析'].includes(target))
+     throw new Error('阅读优先级支持 = 或 !=，选项为①②③④⑤。');
     return scores => operator==='=' ? scores['阅读建议']===target : scores['阅读建议']!==target;
    }
    const category = canonical.get((token || '').toLowerCase()); if (!category) throw new Error('请填写有效方向名称。');
@@ -227,7 +227,7 @@
  // Keep editable expressions verbatim; only the compact summary uses symbols.
  function expressionSummary(element, expression) {
   const nodes=[]; let start=0;
-  for (const match of expression.matchAll(/(?:阅读建议|优先级)\s*=\s*(①|②|③|④|⑤|优先读|可选读|暂缓读|未分析)/g)) {
+  for (const match of expression.matchAll(/(?:阅读建议|优先级)\s*=\s*(①|②|③|④|⑤|未分析)/g)) {
    // Leave != and other operators as text so their meaning stays intact.
    nodes.push(document.createTextNode(expression.slice(start,match.index)));
    const icon=document.createElement('span');icon.className='expression-icon';
