@@ -263,20 +263,16 @@ separately. Counts, shares and within-conference accepted year-over-year changes
 are included; submissions do not form an accepted-paper time-series continuation.
 The HTML embeds its charts and data for offline use and follows the daily reader's
 light/dark themes. It shows two vertically aligned charts: direction-specific counts/shares above
-and total accepted/submitted papers below. The submission toggle controls both. The lower chart also switches to official
-acceptance rates, using the sourced records in `acceptance_statistics.json` rather
-than dividing local accepted snapshots by unrelated submission totals. NeurIPS 2026 main-track
-counts (7,900 accepted / 30,709 valid submissions; 25.7%) are attributed to a
-UC Riverside CSE announcement and cross-checked against the University of Vienna;
-they are labeled as an institutional report pending the official Fact Sheet. Missing
-verified rates and undecided ICLR 2027 submissions remain blank. The rate view
-provides source links and labels each point with its percentage and official
-accepted/submitted counts. Missing submitted counts are estimated as accepted
-count divided by the official rate and marked with ≈. Official accepted counts
-are preferred; the local accepted snapshot count is used when absent. Original
-reported values remain separate from display estimates in the exported JSON. Original official fact sheets are archived locally under
-`runs/.statistics-sources/2026-10-16/`. Separate data files and SVG figures accompany it. Generation
-requires Matplotlib but performs no network access or LLM inference.
+and conference counts or acceptance rates below. The submission toggle includes the local
+ICLR 2027 active-submission snapshot in the direction and total views. Both lower views
+share the accepted-paper counts from the sourced records in `acceptance_statistics.json`.
+Each rate uses the paired main-track accepted and submitted counts for that
+source. Submission definitions vary by conference and year. Each conference
+and year links directly to its primary source. The exported JSON includes source
+notes and supporting links. The report
+leaves missing rates blank and gives the date of the public ICLR 2027 submission
+snapshot. Separate data files and SVG figures accompany the report. Generation
+requires Matplotlib and runs offline without LLM inference.
 
 ## GitHub Pages
 

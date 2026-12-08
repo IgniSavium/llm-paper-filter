@@ -16,6 +16,12 @@ from daily_arxiv.filtering.prompts import validate_evaluation
 METRICS = {'mech': 'MechInterp = 5', 'comp': 'CompGen = 5',
            'either': 'MechInterp = 5 OR CompGen = 5', 'both': 'MechInterp = 5 AND CompGen = 5'}
 COLORS = {'ICLR': '#b17a46', 'ICML': '#527eac', 'NeurIPS': '#226b54'}
+# Place ICML between the curves and keep the outer labels above and below.
+ACCEPTANCE_LABEL_OFFSETS = {
+    (2025, COLORS['ICLR']): ((0, 24),),
+    (2025, COLORS['ICML']): ((-48, 15),),
+    (2025, COLORS['NeurIPS']): ((0, -24),),
+}
 
 
 def collect(runs_dir):
@@ -68,7 +74,7 @@ def collect(runs_dir):
     return rows, selected
 
 
-def place_value_labels(ax, labels):
+def place_value_labels(ax, labels, preferred_offsets=None):
     """Place text in display coordinates, clear of every curve, point and label."""
     from matplotlib.transforms import Bbox
     from matplotlib.path import Path as PlotPath
@@ -97,10 +103,13 @@ def place_value_labels(ax, labels):
         measured = probe.get_window_extent(renderer)
         width, height = measured.width, measured.height
         found = None
-        for dx, dy in offsets:
+        preferred = (preferred_offsets or {}).get((x, color), ())
+        for dx, dy in (*preferred, *offsets):
             cx, cy = anchor[0] + dx * scale, anchor[1] + dy * scale
-            box = Bbox.from_bounds(cx - width / 2 - 5, cy - height / 2 - 6,
-                                   width + 10, height + 12)
+            # The gap between the 2025 curves needs a smaller vertical margin.
+            y_padding = 1 if (dx, dy) in preferred else 6
+            box = Bbox.from_bounds(cx - width / 2 - 5, cy - height / 2 - y_padding,
+                                   width + 10, height + 2 * y_padding)
             if not ax.bbox.contains(box.x0, box.y0) or not ax.bbox.contains(box.x1, box.y1):
                 continue
             if any(box.overlaps(other) for other in occupied + point_boxes):
@@ -137,16 +146,21 @@ def make_chart(rows, metric, include_submissions, kind):
                                'axes.spines.top': False, 'axes.spines.right': False,
                                'axes.labelcolor': '#67756e', 'text.color': '#25352f',
                                'xtick.color': '#67756e', 'ytick.color': '#67756e', 'font.size': 11})
-    accepted = [r for r in rows if r['status'] == 'accepted'
-                and (metric != 'acceptance' or r.get('acceptance_rate') is not None)]
     visible_rows = [r for r in rows if r['status'] == 'accepted' or include_submissions]
     submissions = [r for r in visible_rows if r['status'] == 'submitted' and metric != 'acceptance']
     years = sorted({r['year'] for r in visible_rows})
     fig, ax = plt.subplots(figsize=(11.5, 4.5))
     # Identical plot bounds align years vertically across the two charts.
     fig.subplots_adjust(left=.095, right=.98, bottom=.12, top=.86)
-    value_of = lambda row: (row['total'] if metric == 'total' else row['acceptance_rate']
-                            if metric == 'acceptance' else row[kind][metric])
+
+    def value_of(row):
+        if metric == 'total':
+            return row['total'] if row['status'] == 'submitted' else row['acceptance_accepted']
+        if metric == 'acceptance':
+            return row['acceptance_rate']
+        return row[kind][metric]
+
+    accepted = [r for r in rows if r['status'] == 'accepted' and value_of(r) is not None]
     fig.patch.set_facecolor('#ffffff')
     labels = []
     for conference, color in COLORS.items():
@@ -160,14 +174,7 @@ def make_chart(rows, metric, include_submissions, kind):
         for r in series:
             value = value_of(r)
             if metric == 'acceptance':
-                accepted_count = r.get('acceptance_accepted')
-                submitted_count = r.get('acceptance_submitted')
-                numerator = f'{accepted_count:,}' if accepted_count is not None else '—'
-                denominator = f'{submitted_count:,}' if submitted_count is not None else '—'
-                if r.get('acceptance_submitted_estimated'):
-                    denominator = '≈' + denominator
-                rate_prefix = '≈' if r.get('acceptance_rate_estimated') else ''
-                label = f'{rate_prefix}{value:.1f}%\n{numerator} / {denominator}'
+                label = f"{value:.2f}%\n{r['acceptance_accepted']:,} / {r['acceptance_submitted']:,}"
             else:
                 label = f'{value:,}' if kind == 'counts' else f'{value:.2f}%'
             labels.append((r['year'], value, label, color))
@@ -182,7 +189,7 @@ def make_chart(rows, metric, include_submissions, kind):
     ax.set_xlim(min(years) - .25, max(years) + .3)
     ax.set_ylim(bottom=0)
     ax.margins(y=.24)
-    if metric == 'acceptance':
+    if metric == 'acceptance' and accepted:
         ax.set_ylim(0, max(r['acceptance_rate'] for r in accepted) * 1.24)
     ax.grid(axis='y', color='#dde4dc', linewidth=.7, alpha=.6)
     ax.set_axisbelow(True)
@@ -192,8 +199,9 @@ def make_chart(rows, metric, include_submissions, kind):
         ax.yaxis.set_major_locator(MaxNLocator(integer=True, nbins=5))
     else:
         ax.yaxis.set_major_formatter(PercentFormatter(100, decimals=1))
-    ax.legend(loc='upper left', fontsize=10, frameon=False, ncol=4, bbox_to_anchor=(0, 1.13))
-    place_value_labels(ax, labels)
+    if accepted or submissions:
+        ax.legend(loc='upper left', fontsize=10, frameon=False, ncol=4, bbox_to_anchor=(0, 1.13))
+    place_value_labels(ax, labels, ACCEPTANCE_LABEL_OFFSETS if metric == 'acceptance' else None)
     stream = io.StringIO()
     fig.savefig(stream, format='svg', metadata={'Date': None})
     plt.close(fig)
@@ -221,88 +229,45 @@ def csv_text(rows):
 
 
 def load_acceptance_statistics():
-    """Keep sourced decision statistics separate from local snapshot counts."""
+    """Validate matched acceptance and submission counts before plotting."""
     from urllib.parse import urlparse
+
     statistics = json.loads(Path(__file__).with_name('acceptance_statistics.json').read_text())['statistics']
     seen = set()
     for item in statistics:
         identity = (item['conference'], item['year'])
         if identity in seen or item['conference'] not in COLORS:
-            raise ValueError('Duplicate or unknown official conference statistics')
+            raise ValueError('Duplicate or unknown conference statistics')
         seen.add(identity)
+        if item['rate_basis'] not in ('official_counts', 'reported_counts'):
+            raise ValueError(f'Unknown acceptance rate basis for {identity}')
+        accepted, submitted = item['accepted'], item['submitted']
+        if type(accepted) is not int or type(submitted) is not int or not 0 <= accepted <= submitted or not submitted:
+            raise ValueError(f'Invalid acceptance counts for {identity}')
         rate = item['rate_percent']
-        if not isinstance(rate, (int, float)) or not 0 <= rate <= 100:
-            raise ValueError('Invalid acceptance rate')
-        if item['rate_basis'] in ('official_counts', 'reported_counts'):
-            accepted, submitted = item['accepted'], item['submitted']
-            if type(accepted) is not int or type(submitted) is not int or not 0 <= accepted <= submitted or not submitted:
-                raise ValueError('Invalid acceptance counts')
-            if abs(rate - accepted / submitted * 100) > 1e-9:
-                raise ValueError('Acceptance rate does not match its own counts')
-        elif item['rate_basis'] != 'official_reported_rate':
-            raise ValueError('Unknown acceptance rate basis')
-        source = urlparse(item['source_url'])
-        allowed_hosts = (('www1.cs.ucr.edu',) if item['rate_basis'] == 'reported_counts'
-                         else ('media.iclr.cc', 'media.icml.cc', 'media.neurips.cc'))
-        if source.scheme != 'https' or source.hostname not in allowed_hosts:
-            raise ValueError('A verified conference or institutional source is required')
+        if not isinstance(rate, (int, float)) or not 0 <= rate <= 100 or abs(rate - accepted / submitted * 100) > 1e-9:
+            raise ValueError(f'Acceptance rate does not match its own counts for {identity}')
+        for url in [item['source_url'], *item.get('supporting_source_urls', [])]:
+            source = urlparse(url)
+            if source.scheme != 'https' or not source.hostname:
+                raise ValueError(f'An HTTPS source is required for {identity}')
+        item.update(display_accepted=accepted, display_submitted=submitted, submitted_estimated=False)
     return statistics
-
-
-def estimate_icml_2023_rate(statistics, rows):
-    """Fill the requested historical gap, keeping estimates distinct from sources."""
-    indexed = {(s['conference'], s['year']): s for s in statistics}
-    identity = ('ICML', 2023)
-    if identity in indexed or not any((r['conference'], r['year'], r['status']) == ('ICML', 2023, 'accepted') for r in rows):
-        return statistics
-    first, second = indexed[('ICML', 2024)], indexed[('ICML', 2025)]
-    # One-year linear back-extrapolation: 27.5% - (27.0% - 27.5%) = 28.0%.
-    rate = 2 * first['rate_percent'] - second['rate_percent']
-    if not 0 < rate <= 100:
-        raise ValueError('Invalid estimated historical acceptance rate')
-    estimate = dict(conference='ICML', year=2023, accepted=None, submitted=None,
-                    rate_percent=rate, rate_basis='estimated_from_adjacent_years', rate_estimated=True,
-                    source_url=first['source_url'], supporting_source_urls=[first['source_url'], second['source_url']],
-                    source_title='ICML 2023 estimate from 2024/2025 official rates',
-                    estimation_note='2024 官方录用率 27.5%、2025 为 27.0%，按一年线性外推估计 2023 为 28.0%；录用数采用本地快照，投稿数由录用数除以估计录用率计算。')
-    return sorted([*statistics, estimate], key=lambda s: (list(COLORS).index(s['conference']), s['year']))
-
-
-def complete_acceptance_counts(statistics, rows):
-    """Estimate missing submission counts without rewriting official facts."""
-    local = {(r['conference'], r['year']): r['total'] for r in rows if r['status'] == 'accepted'}
-    result = []
-    for source in statistics:
-        item = dict(source)
-        identity = (item['conference'], item['year'])
-        numerator = item['accepted'] if item['accepted'] is not None else local.get(identity)
-        denominator = item['submitted']
-        item['accepted_count_basis'] = ('reported' if item['rate_basis'] == 'reported_counts'
-                                        else 'official') if item['accepted'] is not None else 'local_snapshot'
-        item['submitted_estimated'] = denominator is None
-        if denominator is None:
-            if numerator is None or item['rate_percent'] <= 0:
-                raise ValueError(f'Cannot estimate submission count for {identity}')
-            denominator = round(numerator / (item['rate_percent'] / 100))
-        item['display_accepted'] = numerator
-        item['display_submitted'] = denominator
-        result.append(item)
-    return result
 
 
 def build_report(rows, selected, destination):
     destination.mkdir(parents=True, exist_ok=True)
     generated = datetime.now(ZoneInfo('Asia/Shanghai')).isoformat(timespec='seconds')
-    acceptance = complete_acceptance_counts(estimate_icml_2023_rate(load_acceptance_statistics(), rows), rows)
-    official = {(item['conference'], item['year']): item for item in acceptance}
-    plot_rows = [dict(row, acceptance_rate=official.get((row['conference'], row['year']), {}).get('rate_percent'),
-                      acceptance_accepted=official.get((row['conference'], row['year']), {}).get('display_accepted'),
-                      acceptance_submitted=official.get((row['conference'], row['year']), {}).get('display_submitted'),
-                      acceptance_rate_estimated=official.get((row['conference'], row['year']), {}).get('rate_estimated', False),
-                      acceptance_submitted_estimated=official.get((row['conference'], row['year']), {}).get('submitted_estimated', False))
-                 for row in rows]
+    acceptance = load_acceptance_statistics()
+    acceptance_by_venue = {(item['conference'], item['year']): item for item in acceptance}
+    plot_rows = []
+    for row in rows:
+        source = acceptance_by_venue.get((row['conference'], row['year']), {})
+        plot_rows.append(dict(row, acceptance_rate=source.get('rate_percent'),
+                              acceptance_accepted=source.get('accepted'),
+                              acceptance_submitted=source.get('submitted')))
     missing_rates = [dict(conference=r['conference'], year=r['year']) for r in rows
-                     if r['status'] == 'accepted' and (r['conference'], r['year']) not in official]
+                     if r['status'] == 'accepted' and (r['conference'], r['year']) not in acceptance_by_venue]
     payload = dict(acceptance_statistics=acceptance, missing_acceptance_rates=missing_rates, generated_at=generated, denominator='All scored papers in the same conference/year/status',
                    score=5, metrics=METRICS, rows=rows)
     (destination / 'statistics.json').write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding='utf-8')

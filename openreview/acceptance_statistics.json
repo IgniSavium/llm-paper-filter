@@ -1,16 +1,17 @@
 {
-  "description": "Conference acceptance rates from official sources or explicitly attributed institutional reports. Never divided by local snapshot counts. Counts and rounding follow each source.",
+  "description": "Main-track acceptance statistics from official sources or attributed external reports. Each rate is accepted divided by submitted in the scope of that source.",
   "statistics": [
     {
       "conference": "ICLR",
       "year": 2023,
       "accepted": 1574,
       "submitted": 4938,
-      "rate_percent": 31.87525313892264,
+      "rate_percent": 31.875253138922645,
       "rate_basis": "official_counts",
       "source_url": "https://media.iclr.cc/Conferences/ICLR2023/ICLR2023-Fact_Sheet.pdf",
       "source_title": "ICLR 2023 Official Fact Sheet",
-      "verified_on": "2026-10-16"
+      "verified_on": "2026-11-25",
+      "source_note": "按大会 Fact Sheet 的 1,574 篇录用和 4,938 篇正式投稿重算为 31.88%。原表另列 6,381 份摘要投稿，并将录用率写为 31%。"
     },
     {
       "conference": "ICLR",
@@ -21,7 +22,11 @@
       "rate_basis": "official_counts",
       "source_url": "https://media.iclr.cc/Conferences/ICLR2024/ICLR2024-Fact_Sheet.pdf",
       "source_title": "ICLR 2024 Official Fact Sheet",
-      "verified_on": "2026-10-16"
+      "verified_on": "2026-11-25",
+      "source_note": "采用大会 Fact Sheet 的 7,262 篇投稿。公开 OpenReview 列表的第三方统计为 7,304 篇，采用了不同的统计口径。",
+      "supporting_source_urls": [
+        "https://papercopilot.com/venue-overview/iclr-2024-venue-overview/"
+      ]
     },
     {
       "conference": "ICLR",
@@ -32,51 +37,87 @@
       "rate_basis": "official_counts",
       "source_url": "https://media.iclr.cc/Conferences/ICLR2025/ICLR2025_Fact_Sheet.pdf",
       "source_title": "ICLR 2025 Official Fact Sheet",
-      "verified_on": "2026-10-16"
+      "verified_on": "2026-11-25"
     },
     {
       "conference": "ICLR",
       "year": 2026,
       "accepted": 5357,
       "submitted": 19525,
-      "rate_percent": 27.43661971830986,
+      "rate_percent": 27.436619718309856,
       "rate_basis": "official_counts",
       "source_url": "https://media.iclr.cc/Conferences/ICLR2026/ICLR2026_Fact_Sheet.pdf",
       "source_title": "ICLR 2026 Official Fact Sheet",
-      "verified_on": "2026-10-16"
+      "verified_on": "2026-11-25",
+      "supporting_source_urls": [
+        "https://blog.iclr.cc/2026/03/31/a-retrospective-on-the-iclr-2026-review-process/"
+      ],
+      "source_note": "采用大会 Fact Sheet 的 5,357 篇录用。程序主席回顾报告为 5,355 篇录用、19,525 篇有效投稿（27.43%），其中 13,763 篇收到录用或拒稿决定。"
+    },
+    {
+      "conference": "ICML",
+      "year": 2023,
+      "accepted": 1827,
+      "submitted": 6538,
+      "rate_basis": "reported_counts",
+      "source_url": "https://openaccept.org/c/ai/icml/2023/",
+      "source_title": "OpenAccept: ICML 2023",
+      "supporting_source_urls": [
+        "https://doi.org/10.1080/01621459.2025.2510006",
+        "https://www.gwtaylor.ca/cv.pdf",
+        "https://proceedings.mlr.press/v202/",
+        "https://papercopilot.com/statistics/icml-statistics/icml-2023-statistics/"
+      ],
+      "source_note": "第三方统计与参会作者报告给出 1,827 / 6,538，审稿实验论文确认投稿数。PMLR 论文集与 Paper Copilot 公开列表各有 1,828 篇。",
+      "rate_percent": 27.944325481798714,
+      "verified_on": "2026-11-25"
     },
     {
       "conference": "ICML",
       "year": 2024,
-      "accepted": null,
-      "submitted": null,
-      "rate_percent": 27.5,
-      "rate_basis": "official_reported_rate",
-      "source_url": "https://media.icml.cc/Conferences/ICML2024/ICML2024_Fact_Sheet.pdf",
-      "source_title": "ICML 2024 Official Fact Sheet",
-      "verified_on": "2026-10-16"
+      "accepted": 2534,
+      "submitted": 9187,
+      "rate_percent": 27.582453466855338,
+      "rate_basis": "official_counts",
+      "source_url": "https://openreview.net/pdf?id=Db3MjdYkAu#page=20",
+      "source_title": "ICML 2024 Program Chairs decision letter",
+      "verified_on": "2026-11-25",
+      "supporting_source_urls": [
+        "https://media.icml.cc/Conferences/ICML2024/ICML2024_Fact_Sheet.pdf",
+        "https://aip.riken.jp/news/icml2024/?lang=en"
+      ],
+      "source_note": "按程序主席录用通知计算。合计 2,609 / 9,473（排除初筛拒稿），其中立场论文 75 / 286。分子与分母各减去立场赛道数字。"
     },
     {
       "conference": "ICML",
       "year": 2025,
       "accepted": 3260,
-      "submitted": null,
-      "rate_percent": 27.0,
-      "rate_basis": "official_reported_rate",
-      "source_url": "https://media.icml.cc/Conferences/ICML2025/ICML2025_Fact_Sheet.pdf",
-      "source_title": "ICML 2025 Official Fact Sheet",
-      "verified_on": "2026-10-16"
+      "submitted": 12107,
+      "rate_percent": 26.926571404972332,
+      "rate_basis": "reported_counts",
+      "source_url": "https://aip.riken.jp/news/icml2025/?lang=en",
+      "source_title": "RIKEN AIP: ICML 2025 main-track totals",
+      "verified_on": "2026-11-25",
+      "supporting_source_urls": [
+        "https://media.icml.cc/Conferences/ICML2025/ICML2025_Fact_Sheet.pdf",
+        "https://pengandy.com/blog/2025/icml/"
+      ],
+      "source_note": "大会资料列出主赛道录用 3,260 篇，录用率取整为 27%。主赛道投稿数 12,107 来自 RIKEN AIP 和参会程序委员的会议回顾。"
     },
     {
       "conference": "ICML",
       "year": 2026,
       "accepted": 6552,
       "submitted": 24661,
-      "rate_percent": 26.568265682656826,
+      "rate_percent": 26.56826568265683,
       "rate_basis": "official_counts",
       "source_url": "https://media.icml.cc/Conferences/ICML2026/ICML2026_Fact_Sheet.pdf",
       "source_title": "ICML 2026 Official Fact Sheet",
-      "verified_on": "2026-10-16"
+      "verified_on": "2026-11-25",
+      "supporting_source_urls": [
+        "https://www.ucl.ac.uk/engineering/news/papers-accepted-icml-2026"
+      ],
+      "source_note": "采用大会 Fact Sheet 的主赛道统计。UCL 公告另报初筛拒稿及撤稿后进入评审的 23,918 篇及录用 6,352 篇（26.56%），两组数字按各自口径配对。"
     },
     {
       "conference": "NeurIPS",
@@ -87,29 +128,33 @@
       "rate_basis": "official_counts",
       "source_url": "https://media.neurips.cc/Conferences/NeurIPS2023/NeurIPS2023-Fact_Sheet.pdf",
       "source_title": "NeurIPS 2023 Official Fact Sheet",
-      "verified_on": "2026-10-16"
+      "verified_on": "2026-11-25"
     },
     {
       "conference": "NeurIPS",
       "year": 2024,
       "accepted": 4037,
       "submitted": 15671,
-      "rate_percent": 25.76095973454151,
+      "rate_percent": 25.760959734541512,
       "rate_basis": "official_counts",
       "source_url": "https://media.neurips.cc/Conferences/NeurIPS2024/NeurIPS2024-Fact_Sheet.pdf",
       "source_title": "NeurIPS 2024 Official Fact Sheet",
-      "verified_on": "2026-10-16"
+      "verified_on": "2026-11-25"
     },
     {
       "conference": "NeurIPS",
       "year": 2025,
       "accepted": 5290,
       "submitted": 21575,
-      "rate_percent": 24.519119351100812,
+      "rate_percent": 24.51911935110081,
       "rate_basis": "official_counts",
       "source_url": "https://media.neurips.cc/Conferences/NeurIPS2025/press/NeurIPS2025-Fact_Sheet.pdf",
       "source_title": "NeurIPS 2025 Official Fact Sheet",
-      "verified_on": "2026-10-16"
+      "verified_on": "2026-11-25",
+      "supporting_source_urls": [
+        "https://blog.neurips.cc/2025/09/30/reflections-on-the-2025-review-process-from-the-program-committee-chairs/"
+      ],
+      "source_note": "主赛道收到 21,575 篇有效投稿。数据集与基准及立场论文由各自赛道单列。"
     },
     {
       "conference": "NeurIPS",
@@ -118,13 +163,15 @@
       "submitted": 30709,
       "rate_percent": 25.725357387085218,
       "rate_basis": "reported_counts",
-      "source_url": "https://www1.cs.ucr.edu/news/2026/10/23/first-attack-privacy-preserving-llm-based-insights-systems",
-      "source_title": "UC Riverside CSE: NeurIPS 2026 Main Track decision statistics",
+      "source_url": "https://aip.riken.jp/news/neurips2026/?lang=en",
+      "source_title": "RIKEN AIP: 81 Papers Accepted for NeurIPS 2026",
       "supporting_source_urls": [
-        "https://dm.cs.univie.ac.at/news/story/four-papers-accepted-at-neurips-2026"
+        "https://dm.cs.univie.ac.at/news/story/four-papers-accepted-at-neurips-2026",
+        "https://www1.cs.ucr.edu/news/2026/10/23/first-attack-privacy-preserving-llm-based-insights-systems",
+        "https://sds.cuhk.edu.cn/article/2480"
       ],
-      "source_note": "主赛道数据来自加州大学河滨分校公告，并与维也纳大学公告交叉核对；NeurIPS 2026 官方 Fact Sheet 尚未发布。",
-      "verified_on": "2026-11-06"
+      "source_note": "分母为主赛道含 PDF 的有效投稿。加州大学河滨分校、维也纳大学、RIKEN AIP 和香港中文大学（深圳）公告一致。复核时尚未找到公开的大会 Fact Sheet。",
+      "verified_on": "2026-11-25"
     }
   ]
 }
