@@ -1,5 +1,34 @@
 [
   {
+    "date": "2026-12-06",
+    "url": null,
+    "papers": 0,
+    "status": "no_updates",
+    "score_5_counts": {
+      "MechInterp": 0,
+      "CompGen": 0
+    }
+  },
+  {
+    "date": "2026-12-05",
+    "url": null,
+    "papers": 0,
+    "status": "no_updates",
+    "score_5_counts": {
+      "MechInterp": 0,
+      "CompGen": 0
+    }
+  },
+  {
+    "date": "2026-12-04",
+    "url": "reports/report_2026-12-04.html",
+    "papers": 13,
+    "score_5_counts": {
+      "MechInterp": 11,
+      "CompGen": 2
+    }
+  },
+  {
     "date": "2026-12-03",
     "url": "reports/report_2026-12-03.html",
     "papers": 16,
