@@ -6,6 +6,7 @@ import json
 import logging
 from logging.handlers import RotatingFileHandler
 import os
+import re
 from pathlib import Path
 import shutil
 import shlex
@@ -20,6 +21,19 @@ from daily_arxiv.paths import DAILY_DIR, SCHEDULER_ENTRY
 
 BASE = DAILY_DIR
 UTC = timezone.utc
+
+
+def quota_retry_at(message, now):
+    """Honor an explicit quota reset; otherwise allow a full five-hour window."""
+    if not re.search(r'usage[_ ]limit|usage cap|quota (?:exceeded|exhausted)|you.ve hit your|5.hour limit|weekly limit', message, re.I):
+        return None
+    resets = re.findall(r'["\s]resets_at["\s]*[:=]\s*(\d{10})', message)
+    if resets:
+        return max(now + timedelta(minutes=1), datetime.fromtimestamp(max(map(int, resets)), UTC) + timedelta(minutes=1))
+    duration = re.search(r'try again in\s+(?:(\d+)\s*h(?:ours?)?\s*)?(?:(\d+)\s*m(?:inutes?)?)?', message, re.I)
+    if duration and any(duration.groups()):
+        return now + timedelta(hours=int(duration[1] or 0), minutes=int(duration[2] or 0) + 1)
+    return now + timedelta(hours=5, minutes=1)
 
 
 def next_daily(now, zone, at):
@@ -110,8 +124,13 @@ def command_for(args, start, end):
 def running_pid(directory):
     try:
         pid = int((directory / 'scheduler.lock').read_text())
-        command = Path(f'/proc/{pid}/cmdline').read_bytes().split(b'\0')
-        if str(SCHEDULER_ENTRY).encode() in command and b'run' in command:
+        process = Path(f'/proc/{pid}')
+        command = process.joinpath('cmdline').read_bytes().split(b'\0')
+        if b'run' not in command:
+            return None
+        cwd = process.joinpath('cwd').resolve(strict=True)
+        scripts = (cwd / os.fsdecode(arg) for arg in command[1:command.index(b'run')] if arg)
+        if any(script.resolve() == SCHEDULER_ENTRY for script in scripts):
             return pid
     except (OSError, ValueError):
         pass
@@ -233,6 +252,11 @@ def run(args):
                 child = None
             now = datetime.now(UTC)
             record_outcome(state, now, started_at, end, code, stopping)
+            if code and not stopping and logfile.exists():
+                retry_at = quota_retry_at(logfile.read_text(errors='replace')[-30000:], now)
+                if retry_at:
+                    state.update(status='quota_wait', next_run_at=retry_at.isoformat())
+                    logger.info('Usage limit reached; cached work will resume at %s', retry_at.isoformat())
             if getattr(args, 'publish_site', False) and code == 0 and not stopping and state['status'] == 'waiting':
                 state.update(site_pending_through=end, site_retry_at=now.isoformat())
             save_state(path, state)

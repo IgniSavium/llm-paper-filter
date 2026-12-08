@@ -5,7 +5,7 @@ AI-filtered, bilingual arXiv and conference reading lists by [IgniSavium](https:
 **[Read the paper archive →](https://ignisavium.github.io/llm-paper-filter/)**
 
 Fetches papers from **cs.AI, cs.LG, cs.CL, and stat.ML**, independently scores
-**MechInterp, CompGen, Reasoning, and Systems** from 1–5, and translates selected
+**MechInterp and CompGen** from 1–5, and translates selected
 papers into Chinese. Reports support custom filters, formulas, bookmarks, and
 light/dark themes. Bookmarks and reading order can be backed up to a local JSON
 file and restored after clearing browser data. Conference web readers load 50
@@ -35,7 +35,45 @@ Daily arXiv papers are translated, retained as hits, and published only when
 at least one direction scores 5, including historical reports. Raw inputs and
 evaluation records remain available for recovery without rescoring rejected papers.
 Conference admission remains at 4 or higher.
-The default reading filter is `MechInterp=5 OR CompGen=5`.
+For new GPT daily runs, shortlisted papers receive a separate web-backed author
+and institution review, with sources attached to each factor and publication.
+Author reviews independently assess **first-author publications**, **other
+authors**, and **institutions**, with one short sentence per factor (aiming for
+100 characters). Qualifying publications are formally published top-conference or
+top-journal papers as a major author, excluding the current paper and duplicate
+versions. Three verified works qualify as a substantial record; one or two
+qualify as an established record. Co-first authors are assessed separately using
+the strongest individual's record; their works are never pooled. Historical
+co-first-authored papers count as one full work. Publication evidence is retained
+for checking, including author contribution and borderline venue/field decisions.
+Schools include a verifiable QS world university ranking and edition where
+available; rankings alone do not determine research influence. Unknown influence
+is shown explicitly and receives no positive ranking bonus. The model supplies
+evidence; code derives publication levels and reading priorities.
+The five tiers are **① substantial record, ② established record, ③ influential
+coauthors, ④ influential institution only, ⑤ no verified qualifying background**.
+The default filter is
+`(MechInterp=5 OR CompGen=5) AND (优先级=① OR 优先级=②)`.
+Within tiers ①②, influential coauthors take precedence, then institutions.
+The result counters show the full filtered set across pages: total, MechInterp=5,
+CompGen=5, new papers, version updates, and tiers ① / ② / ③.
+All five tiers remain accessible through the filters.
+Author research is cached independently. Unavailable searches retry before a date
+is marked complete. Existing completed dates retain their original analysis;
+historical daily exports retain their original four-direction scores, filters,
+and archive counts. Published historical pages stay intact until their saved
+results change; new reader styling applies to new daily reports. The homepage keeps Reasoning / Systems in a collapsed
+section for paused research interests.
+Conference scoring remains unchanged.
+
+To review the new interface without inference or publishing:
+
+```bash
+python -m daily_arxiv.reporting.preview
+```
+
+Open the printed HTML file. It uses local paper text and clearly labeled example
+author assessments; it does not perform research or update daily reports.
 
 Dates refer to **UTC arXiv OAI metadata modification dates**, not submission or
 announcement dates. Historical queries use currently available metadata.
@@ -110,8 +148,7 @@ caches, and logs stay local.
 The homepage also contains manually published OpenReview direction statistics and
 conference reports by year. Daily publication preserves these sections and assets
 without fetching, scoring or rebuilding conference content. Conference readers include
-only MechInterp / CompGen scores of 4 or 5; the daily archive and its four
-directions retain their existing layout. See [OpenReview Pages](openreview/README.md#github-pages).
+only MechInterp / CompGen scores of 4 or 5; the daily archive uses only MechInterp and CompGen. See [OpenReview Pages](openreview/README.md#github-pages).
 
 ## License
 

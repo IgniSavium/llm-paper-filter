@@ -3,7 +3,8 @@ import hashlib
 
 DEFAULT_FILTER_EXPRESSION = "MechInterp=5 OR CompGen=5"
 
-CATEGORIES = ("MechInterp", "CompGen", "Reasoning", "Systems")
+CATEGORIES = ("MechInterp", "CompGen")
+LEGACY_CATEGORIES = (*CATEGORIES, "Reasoning", "Systems")
 
 REVIEW_INSTRUCTIONS = """You are an AI research literature reviewer for an AI algorithm and
 model-mechanism researcher. Use only the supplied title and abstract to score
@@ -119,25 +120,46 @@ For a batch, return exactly one result for every paper, preserving its supplied 
 }
 """
 
+CONFERENCE_REVIEW_INSTRUCTIONS = REVIEW_INSTRUCTIONS
+CONFERENCE_SYSTEM_PROMPT = REVIEW_INSTRUCTIONS + BATCH_OUTPUT
+CONFERENCE_PROMPT_SHA256 = hashlib.sha256(REVIEW_INSTRUCTIONS.encode("utf-8")).hexdigest()
+REVIEW_INSTRUCTIONS = (REVIEW_INSTRUCTIONS[:REVIEW_INSTRUCTIONS.index("3. Reasoning")]
+                       + REVIEW_INSTRUCTIONS[REVIEW_INSTRUCTIONS.index("READING PREFERENCE"):])
+REVIEW_INSTRUCTIONS = REVIEW_INSTRUCTIONS.replace(
+    "MechInterp, CompGen, Reasoning, and Systems", "MechInterp and CompGen")
+OUTPUT_RULES = OUTPUT_RULES.replace("four direction scores", "two direction scores")
+BATCH_OUTPUT = BATCH_OUTPUT.replace("four direction scores", "two direction scores").replace(
+    ', "Reasoning": 1, "Systems": 1', '')
+
 PROMPT_SHA256 = hashlib.sha256(REVIEW_INSTRUCTIONS.encode("utf-8")).hexdigest()
 SYSTEM_PROMPT = REVIEW_INSTRUCTIONS + BATCH_OUTPUT
 
 SINGLE_PAPER_PROMPT = REVIEW_INSTRUCTIONS + OUTPUT_RULES + """
 For a single paper, return exactly one object:
 {
-  "scores": {"MechInterp": 1, "CompGen": 1, "Reasoning": 1, "Systems": 1},
+  "scores": {"MechInterp": 1, "CompGen": 1},
   "reason": "A concise explanation supported by the abstract."
 }
 """
 
 
 
+def report_categories(papers, metadata=None):
+    """Display each report's recorded directions independently of today's rubric."""
+    scored = [p.get('eval', {}).get('scores') for p in papers]
+    scored = [scores for scores in scored if isinstance(scores, dict)]
+    if scored:
+        return LEGACY_CATEGORIES if any(set(scores) - set(CATEGORIES) for scores in scored) else CATEGORIES
+    recorded = (metadata or {}).get('filter_categories', [])
+    return LEGACY_CATEGORIES if any(c in recorded for c in LEGACY_CATEGORIES[2:]) else CATEGORIES
+
+
 def validate_evaluation(result):
     if not isinstance(result, dict):
         raise ValueError("Evaluation must be an object")
     scores = result.get("scores")
-    if not isinstance(scores, dict) or set(scores) != set(CATEGORIES):
-        raise ValueError("scores must contain exactly MechInterp, CompGen, Reasoning, Systems")
+    if not isinstance(scores, dict) or set(scores) not in (set(CATEGORIES), set(LEGACY_CATEGORIES)):
+        raise ValueError("scores must contain MechInterp and CompGen (or all four legacy directions)")
     for category, score in scores.items():
         if type(score) is not int or not 1 <= score <= 5:
             raise ValueError(f"{category} score must be an integer from 1 to 5")
@@ -164,7 +186,7 @@ def normalize_evaluation(evaluation):
 def category_labels(evaluation, threshold=4):
     """Independent directions above threshold, with explicitly legacy label support."""
     if isinstance(evaluation.get('scores'), dict):
-        return [category for category in CATEGORIES if evaluation['scores'][category] >= threshold]
+        return [category for category in evaluation['scores'] if evaluation['scores'][category] >= threshold]
     if isinstance(evaluation.get("categories"), list):
         return evaluation["categories"]
     category = evaluation.get("category", "None")

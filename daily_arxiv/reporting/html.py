@@ -12,7 +12,7 @@ from urllib.parse import urlparse
 import os
 import shutil
 
-from daily_arxiv.filtering.prompts import CATEGORIES, PROMPT_SHA256, category_labels, evaluation_score, DEFAULT_FILTER_EXPRESSION
+from daily_arxiv.filtering.prompts import CATEGORIES, PROMPT_SHA256, category_labels, evaluation_score, DEFAULT_FILTER_EXPRESSION, report_categories
 from daily_arxiv.math_text import MATH_PATTERN, normalize_math_source
 
 
@@ -148,33 +148,150 @@ def math_assets():
     return css, js
 
 
+READING_ICON_NAMES = {'优先读': 'arrow-up', '可选读': 'arrow-right', '暂缓读': 'arrow-down'}
+
+
+@lru_cache(maxsize=8)
+def reading_svg(priority):
+    if priority in ('①', '②', '③', '④', '⑤'):
+        rank = ('①', '②', '③', '④', '⑤').index(priority) + 1
+        return f'<span class="priority-level" data-priority-level="{rank}">{rank}</span>'
+    name = READING_ICON_NAMES.get(priority)
+    if name is None:
+        return '?'
+    source = (Path(__file__).resolve().parents[1] / 'vendor' / 'lucide' / f'{name}.svg').read_text()
+    return source.replace('<svg', f'<svg data-icon="{name}" aria-hidden="true" focusable="false"', 1).strip()
+
+
+def reading_icon(priority, class_name='reading-icon'):
+    from daily_arxiv.filtering.authors import PRIORITY_DESCRIPTIONS
+    label = escape(priority + (' · ' + PRIORITY_DESCRIPTIONS[priority] if priority in PRIORITY_DESCRIPTIONS else ''), quote=True)
+    return (f'<span class="{class_name}" title="{label}" role="img" '
+            f'aria-label="阅读建议：{label}">{reading_svg(priority)}</span>')
+
+
+def author_markup(analysis):
+    """Render independently sourced author factors in a collapsed disclosure."""
+    if not analysis:
+        return ''
+    from daily_arxiv.filtering.authors import validate_author_analysis
+    validate_author_analysis(analysis)
+    if 'first_author_level' in analysis:
+        specs = (('first_author_reason', 'first_author_level', '一作发表'),
+                 ('other_authors_reason', 'other_authors_influential', '其他作者'),
+                 ('institution_reason', 'institution_influential', '学校机构'))
+    elif 'first_author_published' in analysis:
+        specs = (('first_author_reason', 'first_author_published', 'A · 一作'),
+                 ('team_reason', 'team_influential', 'B · 团队'))
+    else:
+        specs = (('scholars', None, '知名学者'), ('institutions', None, '主要机构'), ('core_authors', None, '核心作者'))
+    status_labels = {'积累深厚': '积累深厚', '已达标': '发表达标', '未达标': '尚未达标',
+                     '是': '有影响力', '否': '未见依据', '未知': '未能确认'}
+    source_number = 0
+    def source_links(sources):
+        nonlocal source_number
+        links = []
+        for source in sources:
+            source_number += 1
+            links.append(
+                f'<a href="{escape(source["url"], quote=True)}" target="_blank" '
+                f'rel="noopener noreferrer" title="{escape(source["title"], quote=True)}">[{source_number}]</a>')
+        return ' '.join(links)
+
+    # Historical records can have only shared sources. Keep every such link
+    # inline when removing the redundant footer, without changing saved data.
+    covered = {source['url'] for key, _, _ in specs
+               for source in analysis.get(key.removesuffix('_reason') + '_sources', [])}
+    covered.update(source['url'] for item in analysis.get('qualifying_papers', [])
+                   for source in item.get('sources', [{'title': item['title'], 'url': item['url']}]))
+    shared_sources = [source for source in analysis['sources'] if source['url'] not in covered]
+
+    facts = []
+    for index, (key, flag, label) in enumerate(specs):
+        text = analysis[key]
+        factor_sources = list(analysis.get(key.removesuffix('_reason') + '_sources', []))
+        if index == 0:
+            factor_sources += shared_sources
+        inline_sources = (f' <span class="author-sources">{source_links(factor_sources)}</span>'
+                          if factor_sources else '')
+        if flag:
+            raw = analysis[flag]
+            # The model may echo its categorical answer before the evidence.
+            text = re.sub(r'^\s*' + re.escape(raw) + r'\s*[:：;；。．,，、]\s*', '', text)
+            status = status_labels[raw]
+            if flag == 'first_author_published':
+                status = '发表达标' if raw == '是' else '尚未达标'
+            tone = ' answer-muted' if raw in ('否', '未知', '未达标') else ''
+            facts.append(f'<p class="author-fact with-answer"><strong>{label}</strong>'
+                         f'<span class="author-answer{tone}">{status}</span>'
+                         f'<span class="author-evidence">{escape(text)}'
+                         + inline_sources
+                         + '</span></p>')
+        else:
+            facts.append(f'<p class="author-fact"><strong>{label}</strong><span>{escape(text)}{inline_sources}</span></p>')
+    parts = ''.join(facts)
+    if analysis.get('qualifying_papers'):
+        evidence = ''.join(
+            f'<li>{escape(item["title"])} · {escape(item["venue"])} {item["year"]}'
+            f"<p>{escape(item['major_author_evidence'])}</p>{source_links(item.get('sources', [{'title': item['title'], 'url': item['url']}]))}</li>"
+            for item in analysis['qualifying_papers'])
+        parts += '<details><summary>一作历史成果证据</summary><ol>' + evidence + '</ol></details>'
+    extra = ''
+    if 'known' in analysis:
+        extra = '<p class="reading-verdict">' + reading_icon(analysis['priority']) + f'<span>{escape(analysis["reason"])}</span></p>'
+        extra += f'<p class="author-provenance">知名背景：{escape(analysis["known"])}</p>'
+    return ('<details class="author-background" lang="zh-CN"><summary>作者与机构</summary>'
+            '<div class="author-content">' + parts + extra
+            + '</div></details>')
+
+
 def generate_mobile_html_report(translated_hits, target_date_str, save_dir, metadata=None, *,
                                 page_size=None, asset_dir=None):
     conference_report = (metadata or {}).get('source') == 'openreview'
-    categories = ('MechInterp', 'CompGen') if conference_report else CATEGORIES
+    categories = CATEGORIES if conference_report else report_categories(translated_hits, metadata)
     threshold = 4 if conference_report else (metadata or {}).get('threshold_used', 4)
     def report_score(evaluation):
         if conference_report:
             return max((evaluation.get('scores', {}).get(c, 0) for c in categories), default=0)
-        return evaluation_score(evaluation)
+        return max((evaluation.get('scores', {}).get(c, 0) for c in categories), default=0) if evaluation.get('scores') else evaluation_score(evaluation)
     papers = sorted([p for p in translated_hits if report_score(p.get('eval', {})) >= threshold],
                     key=lambda p: report_score(p['eval']), reverse=True)
+    from daily_arxiv.filtering.authors import PRIORITIES, FOUR_TIER_PRIORITIES, LEGACY_PRIORITIES, AUTHOR_CONTRACT, PRIORITY_DESCRIPTIONS
+    five_tier = any('first_author_level' in p['eval'].get('author_analysis', {}) for p in papers) or (metadata or {}).get('author_analysis_contract') == AUTHOR_CONTRACT
+    display_priorities = (PRIORITIES if five_tier else FOUR_TIER_PRIORITIES
+                          if any('first_author_published' in p['eval'].get('author_analysis', {}) for p in papers)
+                          else LEGACY_PRIORITIES)
+    numeric_tiers = display_priorities != LEGACY_PRIORITIES
+    if not conference_report:
+        def author_order(paper):
+            a = paper['eval'].get('author_analysis', {})
+            rank = display_priorities.index(a.get('priority')) if a.get('priority') in display_priorities else len(display_priorities)
+            return (rank, a.get('other_authors_influential') != '是', a.get('institution_influential') != '是') if 'first_author_level' in a else (rank, False, False)
+        papers.sort(key=author_order)
+    has_author_analysis = not conference_report and (any(p['eval'].get('author_analysis') for p in papers)
+                                                   or bool((metadata or {}).get('author_analysis_contract')))
     export_cache_path = Path(save_dir) / '.paper_metadata.json'
     export_cache = json.loads(export_cache_path.read_text()) if export_cache_path.exists() else {}
     cards, index_rows = [], []
     for index, paper in enumerate(papers, 1):
         evaluation = paper["eval"]
         labels = ([c for c in categories if evaluation.get('scores', {}).get(c, 0) >= threshold]
-                  if conference_report else category_labels(evaluation, threshold))
+                  if conference_report else [c for c in category_labels(evaluation, threshold) if c in categories])
         badges = "".join(f'<span class="tag" data-tag="{escape(c, quote=True)}">{escape(c)}</span>' for c in labels)
         scores = evaluation.get("scores")
-        if conference_report and scores:
-            scores = {c: scores[c] for c in categories}
+        if scores:
+            scores = {c: scores[c] for c in categories if c in scores}
         score = report_score(evaluation)
         if scores:
-            badges = "".join(f'<span class="tag{" tag-low" if scores[c] < threshold else ""}" data-tag="{c}">{c} {scores[c]}/5</span>' for c in categories)
+            badges = "".join(f'<span class="tag{" tag-low" if scores[c] < threshold else ""}" data-tag="{c}">{c} {scores[c]}/5</span>' for c in categories if c in scores)
         else:
             badges += '<span class="status">历史总分；方向未评分</span>'
+        analysis = evaluation.get('author_analysis') if not conference_report else None
+        priority = analysis.get('priority', '未分析') if analysis else '未分析'
+        author_section = author_markup(analysis)
+        if has_author_analysis:
+            rank = display_priorities.index(priority) if priority in display_priorities else len(display_priorities)
+            badges += reading_icon(priority, f'reading-icon reading-tag reading-{rank}')
         score_caption = "/5" if scores else "/5 历史总分"
         status = paper.get("status", "Update")
         url = paper.get("url", "")
@@ -192,14 +309,15 @@ def generate_mobile_html_report(translated_hits, target_date_str, save_dir, meta
             'categories': paper.get('arxiv_categories', []), 'url': url,
             'comment': paper.get('comment', extra.get('comment', '未记录')),
             'journal_ref': paper.get('journal_ref', extra.get('journal_ref', '未记录')),
+            'author_analysis': analysis,
         }
         en, zh, en_ids, zh_ids = align_sentences(paper.get("abstract", ""), paper.get("zh_abstract") or "暂无中文摘要")
         key = bookmark_key(paper)
         anchor = 'paper-' + hashlib.sha256(key.encode()).hexdigest()[:16]
         index_rows.append(dict(id=anchor, key=key, title=paper.get('title', ''),
                                authors=paper.get('authors', []), url=url,
-                               scores=scores, score=score, new=status == 'v1 (New)'))
-        cards.append(f'''<article id="{anchor}" class="paper-card" data-paper-metadata="{escape(json.dumps(export_metadata, ensure_ascii=False), quote=True)}" data-title="{escape(paper.get('title', ''), quote=True)}" data-bookmark-key="{escape(key, quote=True)}" data-categories="{escape(json.dumps(labels), quote=True)}" data-score="{score}" data-category-scores="{escape(json.dumps(scores), quote=True)}" data-new="{str(status == 'v1 (New)').lower()}">
+                               scores=scores, score=score, priority=priority, new=status == 'v1 (New)'))
+        cards.append(f'''<article id="{anchor}" class="paper-card" data-reading-priority="{escape(priority, quote=True)}" data-paper-metadata="{escape(json.dumps(export_metadata, ensure_ascii=False), quote=True)}" data-title="{escape(paper.get('title', ''), quote=True)}" data-bookmark-key="{escape(key, quote=True)}" data-categories="{escape(json.dumps(labels), quote=True)}" data-score="{score}" data-category-scores="{escape(json.dumps(scores), quote=True)}" data-new="{str(status == 'v1 (New)').lower()}">
   <div class="card-top"><div class="tags"><span class="result-position" aria-label="当前筛选中的位置">{index}/{len(papers)}</span>{badges}<span class="status">{escape(status)}</span></div><div class="card-actions"><button class="outline-return" type="button" aria-label="返回已收藏阅读目录" title="返回已收藏阅读目录" aria-controls="bookmarked-outline" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 10-4-4 4-4M3 6h12M10 13h11M10 19h11M4 13h.01M4 19h.01"/></svg></button><button class="bookmark-button" type="button" aria-pressed="false" aria-label="收藏这篇论文" title="收藏这篇论文"><span class="bookmark-icon" aria-hidden="true">☆</span></button><span class="score score-{score}">{score}<small>{score_caption}</small></span></div></div>
   <h2>{math_markup(paper.get('title', ''))}</h2>
   <p class="zh-title" lang="zh-CN">{math_markup(paper.get('zh_title', ''))}</p>
@@ -209,6 +327,7 @@ def generate_mobile_html_report(translated_hits, target_date_str, save_dir, meta
     <p lang="en">{math_markup(evaluation.get('reason', 'No recommendation reason available.'))}</p>
     <p lang="zh-CN">{math_markup(evaluation.get('zh_reason') or '暂无中文推荐理由')}</p>
   </section>
+  {author_section}
   <details class="abstract" data-mode="both">
     <summary>阅读摘要 <span>Abstract</span></summary>
     <div class="abstract-toolbar"><select class="paper-mode" aria-label="这篇论文的摘要语言"><option value="both">中英对照</option><option value="en">仅英文</option><option value="zh">仅中文</option></select></div>
@@ -217,6 +336,10 @@ def generate_mobile_html_report(translated_hits, target_date_str, save_dir, meta
   <footer><span class="result-position" aria-label="当前筛选中的位置">{index}/{len(papers)}</span>{official_link}<a href="{escape(url, quote=True)}" target="_blank" rel="noopener noreferrer">在 {reading_source} 阅读 ↗</a></footer>
 </article>''')
     template = TEMPLATE_PATH.read_text(encoding="utf-8")
+    if has_author_analysis:
+        icon_license = (Path(__file__).resolve().parents[1] / 'vendor/lucide/LICENSE').read_text()
+        template = template.replace('<head>', '<head>\n<!-- Lucide icon license\n'
+                                    + icon_license.replace('--', '- -') + '\n--> ', 1)
     direction_options = "".join(
         f'<div class="direction-row"><label class="direction-name" for="{c}-mode">{c}</label>'
         f'<select id="{c}-mode" data-direction-mode="{c}" aria-label="{c} 匹配方式">'
@@ -235,16 +358,35 @@ def generate_mobile_html_report(translated_hits, target_date_str, save_dir, meta
         template = template.replace('Daily ArXiv', 'OpenReview Papers')
         template = template.replace('(MechInterp=5 OR CompGen=4) AND NOT Systems=5',
                                     'MechInterp=5 OR CompGen=4')
+    author_controls = ''
+    default_expression = DEFAULT_FILTER_EXPRESSION
+    if has_author_analysis:
+        author_controls = '<div class="direction-row reading-filters"><span class="direction-name">' + ('阅读优先级' if numeric_tiers else '阅读建议') + '</span><div class="priority-options">' + ''.join(
+            f'<label class="filter-chip reading-chip" title="{escape(label + (" · " + PRIORITY_DESCRIPTIONS[label] if label in PRIORITY_DESCRIPTIONS else ""), quote=True)}"><input type="checkbox" aria-label="{label}" data-reading-priority="{label}"'
+            + (' checked' if label in display_priorities[:2] else '') + f'><span aria-hidden="true">{reading_svg(label)}</span></label>'
+            for label in (*display_priorities, '未分析') if label != '未分析' or any(
+                not p['eval'].get('author_analysis') for p in papers)) + '</div></div>'
+        priority_field = '优先级' if numeric_tiers else '阅读建议'
+        default_expression = f'({DEFAULT_FILTER_EXPRESSION}) AND ({priority_field}={display_priorities[0]} OR {priority_field}={display_priorities[1]})'
+    template = template.replace('{{AUTHOR_FILTERS}}', author_controls)
+    template = template.replace('方向与分数筛选', '筛选条件')
+    template = template.replace('(MechInterp=5 OR CompGen=4) AND NOT Systems=5',
+                                ('(MechInterp=5 OR CompGen=5) AND 优先级=①' if numeric_tiers else '(MechInterp=5 OR CompGen=5) AND 阅读建议=优先读') if has_author_analysis else DEFAULT_FILTER_EXPRESSION)
     content = template.replace("{{DATE}}", escape(display_label)).replace("{{DIRECTION_OPTIONS}}", direction_options)
     source_note = ''
     if (metadata or {}).get('discovery_method') == 'neurips_official_website':
         source_note = '<p class="subtitle">NeurIPS 官方网站公开元数据 · 覆盖当前公开的主会录用列表，后续可能更新。</p>'
+    if (metadata or {}).get('preview'):
+        source_note = ('<p class="preview-note" role="note">界面预览 · 论文标题与摘要取自本地日报；'
+                       '作者背景、知名度和阅读建议均为布局示例，非真实调查结论。未联网分析、未发布。</p>')
     content = content.replace('{{SOURCE_NOTE}}', source_note)
-    content = content.replace("{{DEFAULT_EXPRESSION}}", escape(DEFAULT_FILTER_EXPRESSION, quote=True))
-    content = content.replace("{{DEFAULT_EXPRESSION_JSON}}", json.dumps(DEFAULT_FILTER_EXPRESSION))
+    content = content.replace("{{DEFAULT_EXPRESSION}}", escape(default_expression, quote=True))
+    content = content.replace("{{DEFAULT_EXPRESSION_JSON}}", json.dumps(default_expression))
     legacy = any("categories" not in p.get("eval", {}) and "category" in p.get("eval", {}) for p in papers)
     note = ("历史两类分类结果：Reasoning 和 Systems 尚未单独评估。更新分类需要重新筛选原始论文。"
             if legacy else "各方向独立选择 4 分、5 分或 4 和 5 分，支持 AND / OR / NOT；自定义表达式支持括号，裸方向名表示 4 或 5 分")
+    if has_author_analysis:
+        note += (' · ① 一作≥3篇，② 一作1–2篇，③ 其他作者有影响力，④ 仅机构有影响力，⑤ 均未达标；历史成果均为主要作者顶会／顶刊正式发表，排除本篇。' if five_tier else ' · 默认显示①②，按编号排序。' if numeric_tiers else ' · 默认显示优先读、可选读。')
     if any(not p["eval"].get("scores") for p in papers):
         note = "历史总分结果：没有独立方向分数，方向筛选需重新评分。"
     if metadata and metadata.get("filter_prompt_sha256") not in (None, PROMPT_SHA256):

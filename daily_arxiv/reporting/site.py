@@ -2,6 +2,7 @@
 import argparse
 from datetime import date, datetime, timedelta
 import fcntl
+import hashlib
 from html import escape
 import json
 import os
@@ -12,12 +13,20 @@ import tempfile
 from zoneinfo import ZoneInfo
 
 from daily_arxiv.paths import PROJECT_DIR, RUNS_DIR
-from daily_arxiv.filtering.prompts import CATEGORIES, REVIEW_INSTRUCTIONS
+from daily_arxiv.filtering.prompts import (
+    CATEGORIES, LEGACY_CATEGORIES, REVIEW_INSTRUCTIONS, CONFERENCE_REVIEW_INSTRUCTIONS, report_categories,
+)
+from daily_arxiv.filtering.authors import AUTHOR_PROMPT
 from daily_arxiv.reporting.artifacts import load_completed_report
 from daily_arxiv.reporting.html import generate_mobile_html_report
 
 FIRST_DATE = '2026-10-08'
 DAILY_PUBLICATION_THRESHOLD = 5
+
+
+def report_generation_digest(reports):
+    """Track result changes separately from the version of the HTML renderer."""
+    return hashlib.sha256(json.dumps(reports, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
 
 
 def release_cutoff(now=None, timezone='Asia/Shanghai', day_lag=2):
@@ -34,6 +43,9 @@ def export_site(model_dir, destination, first_date=FIRST_DATE, through_date=None
     reports = destination / 'reports'
     reports.mkdir(parents=True, exist_ok=True)
     entries = []
+    archive_path = destination / 'archive.json'
+    previous = ({row['date']: row for row in json.loads(archive_path.read_text())}
+                if archive_path.exists() else {})
     for translated_path in sorted((Path(model_dir) / 'hits_zh').glob('hits_zh_*.json'), reverse=True):
         match = re.fullmatch(r'hits_zh_(\d{4}-\d{2}-\d{2})\.json', translated_path.name)
         if not match or not first_date <= match[1] <= through_date:
@@ -43,9 +55,22 @@ def export_site(model_dir, destination, first_date=FIRST_DATE, through_date=None
         # after the runner has finished (the scheduler supplies its completed date).
         complete = load_completed_report(model_dir, day)
         payload = complete['hits_zh']
+        categories = report_categories(complete['all_papers']['all_papers_evaluated'], payload['metadata'])
+        generation = report_generation_digest(complete) if categories == LEGACY_CATEGORIES else None
+        existing = previous.get(day, {})
+        existing_path = reports / f'report_{day}.html'
+        if (generation and existing.get('report_generation_sha256') == generation
+                and existing.get('url') == f'reports/report_{day}.html'
+                and set(existing.get('score_5_counts', {})) == set(LEGACY_CATEGORIES)
+                and existing_path.is_file()
+                and hashlib.sha256(existing_path.read_bytes()).hexdigest() == existing.get('html_sha256')):
+            # Published historical snapshots keep their original reading experience.
+            # Changed source results or modified HTML are rebuilt and validated below.
+            entries.append(existing)
+            continue
         published = [paper for paper in payload['hits_zh']
                      if any(paper.get('eval', {}).get('scores', {}).get(category) == DAILY_PUBLICATION_THRESHOLD
-                            for category in CATEGORIES)]
+                            for category in categories)]
         if not published:
             all_papers = complete['all_papers']
             hits = complete['hits']
@@ -54,7 +79,7 @@ def export_site(model_dir, destination, first_date=FIRST_DATE, through_date=None
                 raise ValueError(f'Incomplete empty report: {day}')
             status = 'no_updates' if not all_papers['all_papers_evaluated'] else 'no_matches'
             entries.append({'date': day, 'url': None, 'papers': 0, 'status': status,
-                            'score_5_counts': {category: 0 for category in CATEGORIES}})
+                            'score_5_counts': {category: 0 for category in categories}})
             continue
         # Render from the validated generation. This also upgrades legacy readers
         # locally, without rescoring or trusting their old, unversioned HTML.
@@ -69,9 +94,13 @@ def export_site(model_dir, destination, first_date=FIRST_DATE, through_date=None
         (reports / source.name).write_text(content, encoding='utf-8')
         source.unlink()
         counts = {category: sum(p.get('eval', {}).get('scores', {}).get(category) == 5
-                                for p in published) for category in CATEGORIES}
-        entries.append({'date': day, 'url': 'reports/' + source.name,
-                        'papers': len(published), 'score_5_counts': counts})
+                                for p in published) for category in categories}
+        entry = {'date': day, 'url': 'reports/' + source.name,
+                 'papers': len(published), 'score_5_counts': counts}
+        if generation:
+            entry.update(report_generation_sha256=generation,
+                         html_sha256=hashlib.sha256((reports / source.name).read_bytes()).hexdigest())
+        entries.append(entry)
     if (not entries or entries[-1]['date'] != first_date) and not (allow_pending and not entries):
         raise ValueError(f'Starting report {first_date} must exist before publication')
     keep = {Path(row['url']).name for row in entries if row['url']}
@@ -81,7 +110,7 @@ def export_site(model_dir, destination, first_date=FIRST_DATE, through_date=None
     def score_counts(row):
         return '<div class="score-counts">' + ''.join(
             f'<span class="score-count">{category} · 5 分<b>{row["score_5_counts"][category]} 篇</b></span>'
-            for category in CATEGORIES) + '</div>'
+            for category in row["score_5_counts"]) + '</div>'
 
     months = {}
     for row in entries:
@@ -119,9 +148,21 @@ def export_site(model_dir, destination, first_date=FIRST_DATE, through_date=None
         subtitle = heading.split(' — ', 1)[1]
         prompt_cards.append(f'<details><summary>{escape(category)}<small>{escape(subtitle)}</small></summary>'
                             f'<pre class="prompt" lang="en">{escape(text.strip())}</pre></details>')
+    historical_directions = CONFERENCE_REVIEW_INSTRUCTIONS.split('RESEARCH INTERESTS', 1)[1].split('READING PREFERENCE', 1)[0]
+    historical_sections = re.split(r'(?m)^\d+\. ', historical_directions)[1:]
+    paused_cards = []
+    for category, section in zip(LEGACY_CATEGORIES, historical_sections):
+        if category in CATEGORIES:
+            continue
+        heading, text = section.strip().split('\n', 1)
+        subtitle = heading.split(' — ', 1)[1]
+        paused_cards.append(f'<details><summary>{escape(category)}<small>{escape(subtitle)}</small></summary>'
+                            f'<pre class="prompt" lang="en">{escape(text.strip())}</pre></details>')
     page = (Path(__file__).parent / 'templates/index.html').read_text(encoding='utf-8')
     replacements = {'LATEST_CARD': latest_card, 'ARCHIVE_GROUPS': ''.join(groups),
                     'CATEGORY_PROMPTS': ''.join(prompt_cards),
+                    'PAUSED_CATEGORY_PROMPTS': ''.join(paused_cards),
+                    'AUTHOR_PROMPT': escape(AUTHOR_PROMPT.strip()),
                     'COMMON_PROMPT': escape(intro.strip() + '\n\nREADING PREFERENCE' + common)}
     for key, value in replacements.items():
         page = page.replace('{{' + key + '}}', value)

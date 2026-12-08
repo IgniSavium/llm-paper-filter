@@ -16,7 +16,8 @@ from daily_arxiv.filtering import codex
 from daily_arxiv.filtering.pipeline import save_reports, write_json
 from daily_arxiv.reporting.artifacts import load_completed_report, manifest_path
 from daily_arxiv.reporting.site import export_site, publish_site
-from daily_arxiv.filtering.prompts import normalize_evaluation
+from daily_arxiv.filtering.prompts import normalize_evaluation, SYSTEM_PROMPT, CATEGORIES
+from test_author_review import five_analysis as analysis
 
 
 DAY = '2026-10-08'
@@ -110,18 +111,32 @@ class IntegrityTests(unittest.TestCase):
 
     def test_daily_publication_omits_four_point_papers_from_html_and_counts(self):
         four = paper('Four point only', score=4)
-        five = paper('Systems five point', score=1)
+        five = paper('CompGen five point', score=1)
         five['url'] = 'https://arxiv.org/abs/2610.00002v1'
-        five['eval']['scores']['Systems'] = 5
+        five['eval']['scores']['CompGen'] = 5
         save_reports([four, five], [translated(four), translated(five)], DAY, 4, self.model)
         before = {path: path.read_bytes() for path in self.model.rglob('*') if path.is_file()}
         rows = export_site(self.model, self.root / 'site', first_date=DAY, through_date=DAY)
         html = (self.root / f'site/reports/report_{DAY}.html').read_text()
         self.assertNotIn('Four point only', html)
-        self.assertIn('Systems five point', html)
+        self.assertIn('CompGen five point', html)
         self.assertEqual(rows[0]['papers'], 1)
-        self.assertEqual(rows[0]['score_5_counts'], dict(MechInterp=0, CompGen=0, Reasoning=0, Systems=1))
+        self.assertEqual(rows[0]['score_5_counts'], dict(MechInterp=0, CompGen=1, Reasoning=0, Systems=0))
         self.assertTrue(all(path.read_bytes() == content for path, content in before.items()))
+
+    def test_historical_html_is_preserved_until_results_or_html_change(self):
+        self.save()
+        site = self.root / 'site'
+        export_site(self.model, site, first_date=DAY, through_date=DAY)
+        with patch('daily_arxiv.reporting.site.generate_mobile_html_report', side_effect=AssertionError('Unexpected historical rerender')):
+            export_site(self.model, site, first_date=DAY, through_date=DAY)
+        self.save(paper('Changed history'))
+        export_site(self.model, site, first_date=DAY, through_date=DAY)
+        path = site / f'reports/report_{DAY}.html'
+        self.assertIn('Changed history', path.read_text())
+        path.write_text('tampered')
+        export_site(self.model, site, first_date=DAY, through_date=DAY)
+        self.assertIn('Changed history', path.read_text())
 
     def test_four_point_only_date_removes_previously_published_page(self):
         self.save(paper(score=4))
@@ -192,11 +207,16 @@ class IntegrityTests(unittest.TestCase):
         source = next((inputs / 'updates').glob('*/papers_*.json'))
         output = self.model / 'updates' / source.parent.name
         with patch.object(codex, 'CodexClient') as client:
+            client.return_value.model = 'test-model'
+            client.return_value.effort = 'medium'
+            client.return_value.request_author_analysis.return_value = analysis()
             codex.main(['--input_json', str(source), '--save_dir', str(output), '--codex_bin', '/missing'])
-            client.assert_not_called()
+            client.assert_called_once()
         result = load_completed_report(output, '2026-10-09')['hits_zh']['hits_zh'][0]
         self.assertEqual(result['journal_ref'], 'Journal 2026')
-        self.assertEqual(result['eval'], translated(paper())['eval'])
+        self.assertEqual(result['eval']['scores'], {c: paper()['eval']['scores'][c] for c in CATEGORIES})
+        self.assertEqual(result['eval']['zh_reason'], translated(paper())['eval']['zh_reason'])
+        self.assertEqual(result['eval']['author_analysis']['priority'], '②')
 
     def test_only_new_content_is_scored_when_an_existing_date_gets_more_papers(self):
         self.save()
@@ -213,11 +233,13 @@ class IntegrityTests(unittest.TestCase):
             factory.return_value.model = 'new-model'
             factory.return_value.effort = 'high'
             factory.return_value.request.side_effect = request
+            factory.return_value.request_author_analysis.return_value = analysis()
             codex.main(['--input_json', str(source), '--save_dir', str(self.model), '--threshold', '5'])
         self.assertEqual([(len(records), stage) for records, stage in calls], [(1, False)])
         self.assertEqual(calls[0][0][0]['title'], 'New paper')
         evaluated = load_completed_report(self.model, DAY)['all_papers']['all_papers_evaluated']
-        self.assertEqual(evaluated[0]['eval'], paper()['eval'])
+        self.assertEqual(evaluated[0]['eval']['scores'], {c: paper()['eval']['scores'][c] for c in CATEGORIES})
+        self.assertEqual(evaluated[0]['eval']['reason'], paper()['eval']['reason'])
         complete = load_completed_report(self.model, DAY)
         self.assertEqual(complete['all_papers']['metadata']['threshold_used'], 5)
         self.assertEqual(len(complete['hits']['hits']), 1)
@@ -252,6 +274,7 @@ class IntegrityTests(unittest.TestCase):
             factory.return_value.model = 'test-model'
             factory.return_value.effort = 'medium'
             factory.return_value.request.side_effect = request
+            factory.return_value.request_author_analysis.return_value = analysis()
             codex.main(['--input_json', str(source), '--save_dir', str(self.model)])
         self.assertEqual(translated_titles, ['Five point'])
         self.assertEqual(len(list((self.model / '.codex_cache/translation').glob('*.json'))), 1)

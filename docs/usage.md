@@ -41,7 +41,9 @@ results. Increase it if a requested date exceeds the default limit.
 
 ## Scoring and translation
 
-Each paper receives four independent scores in `eval.scores`:
+New daily arXiv runs receive two independent scores in `eval.scores`:
+`MechInterp` and `CompGen`. Conference runs and historical daily reports retain
+their four-direction rubric.
 
 | Score | Interpretation |
 | --- | --- |
@@ -66,6 +68,14 @@ to one worker if rate-limit errors recur. Changing workers affects concurrency,
 not batch sizes, inference-cache identity or completed reports. Other useful
 options include `--batch_size`, `--translation_batch_size`, `--timeout`,
 `--max_retries`, and `--reasoning_effort`.
+
+GPT requests use the default service tier (Fast mode off). Set
+`ARXIV_CODEX_SERVICE_TIER=default` explicitly for unattended runs.
+Shortlisted daily papers also receive a separate web-backed author and institution
+review. Code derives five reading priorities from verified historical publications
+and independent coauthor/institution influence judgments. Failed searches retry;
+unknown influence receives no positive priority bonus. Author research has its own
+prompt/schema cache contract and does not change relevance scores.
 
 Both GPT and local-model translation send prose fragments to the model and reinserts recognized LaTeX
 formulas in Python, preserving exact formula bytes and order in titles,
@@ -101,11 +111,13 @@ Each direction has its own match mode: ignore, include, or NOT/exclude. Select
 exactly 4, exactly 5, or either score. Included directions combine with AND or
 OR; matching excluded conditions are always removed.
 
-The default is `MechInterp=5 OR CompGen=5`. Custom expressions support `=`, `>=`,
+New daily reports default to
+`(MechInterp=5 OR CompGen=5) AND (优先级=① OR 优先级=②)`.
+Historical reports retain their original defaults. Custom expressions support `=`, `>=`,
 `<=`, `>`, `<`, `!=`, AND, OR, NOT, and parentheses:
 
 ```text
-(MechInterp>=4 OR CompGen=5) AND NOT Systems=5
+(MechInterp=5 OR CompGen=5) AND (优先级=① OR 优先级=② OR 优先级=③)
 ```
 
 A bare direction means a score of at least 4. Reset restores the default filter.

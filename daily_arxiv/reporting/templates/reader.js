@@ -8,7 +8,7 @@
   const metadata = JSON.parse(card.dataset.paperMetadata);
   return {id:card.id, key:card.dataset.bookmarkKey, title:card.dataset.title,
    authors:metadata.authors || [], url:metadata.url, scores:JSON.parse(card.dataset.categoryScores),
-   score:Number(card.dataset.score), new:card.dataset.new === 'true', card};
+   priority:card.dataset.readingPriority || '未分析', score:Number(card.dataset.score), new:card.dataset.new === 'true', card};
  });
  const itemByKey = new Map(items.map(item => [item.key, item]));
  let currentPage = 1, pageSize = data?.pageSize || 50, renderVersion = 0;
@@ -128,12 +128,19 @@
   [input.dataset.directionMode.toLowerCase(), input.dataset.directionMode]));
  function compileExpression(source) {
   if (!source.trim()) return () => true;
-  if (/[^A-Za-z0-9()\s=!<>]/.test(source)) throw new Error('请使用方向名称、分数比较、AND / OR / NOT 和括号。');
-  const tokens = source.match(/[A-Za-z]+|>=|<=|!=|[=<>]|[0-9]+|[()]/g) || []; let position = 0;
+  if (/[^A-Za-z0-9①②③④⑤\u4e00-\u9fff()\s=!<>]/.test(source)) throw new Error('请使用方向分数、阅读建议、AND / OR / NOT 和括号。');
+  const tokens = source.match(/[A-Za-z\u4e00-\u9fff]+|[①②③④⑤]|>=|<=|!=|[=<>]|[0-9]+|[()]/g) || []; let position = 0;
   const peek = () => tokens[position]?.toUpperCase();
   function primary() {
    const token = tokens[position++];
    if (token === '(') { const node = or(); if (tokens[position++] !== ')') throw new Error('括号未配对。'); return node; }
+   if (token === '阅读建议' || token === '优先级') {
+    const operator=tokens[position++], literal=tokens[position++];
+    const target=({'1':'①','2':'②','3':'③','4':'④','5':'⑤'})[literal] || literal;
+    if (!['=','!='].includes(operator) || !['①','②','③','④','⑤','优先读','可选读','暂缓读','未分析'].includes(target))
+     throw new Error('阅读建议支持 = 或 !=，选项为①②③④⑤，或历史阅读建议。');
+    return scores => operator==='=' ? scores['阅读建议']===target : scores['阅读建议']!==target;
+   }
    const category = canonical.get((token || '').toLowerCase()); if (!category) throw new Error('请填写有效方向名称。');
    const operator = tokens[position];
    if (['=','>=','<=','>','<','!='].includes(operator)) {
@@ -161,6 +168,13 @@
   }
   let expression=include.join(byId('category-logic').value==='and' ? ' AND ' : ' OR ');
   if (exclude.length) { if (expression) expression=`(${expression}) AND `; expression+=`NOT (${exclude.join(' OR ')})`; }
+  const priorities=Array.from(document.querySelectorAll('[data-reading-priority][type="checkbox"]'));
+  if (priorities.length) {
+   const field=priorities.some(input=>input.dataset.readingPriority==='①') ? '优先级' : '阅读建议';
+   const selected=priorities.filter(input=>input.checked).map(input=>`${field}=${input.dataset.readingPriority}`);
+   const term=selected.length ? `(${selected.join(' OR ')})` : `(${field}=${priorities[0].dataset.readingPriority} AND NOT ${field}=${priorities[0].dataset.readingPriority})`;
+   expression=expression ? `(${expression}) AND ${term}` : term;
+  }
   return expression;
  }
  async function cardFor(item) {
@@ -210,6 +224,21 @@
   // open abstracts, keyboard focus and viewport instead of rebuilding the page.
   return byId('marked-only').checked ? filter(false, true) : Promise.resolve();
  }
+ // Keep editable expressions verbatim; only the compact summary uses symbols.
+ function expressionSummary(element, expression) {
+  const nodes=[]; let start=0;
+  for (const match of expression.matchAll(/(?:阅读建议|优先级)\s*=\s*(①|②|③|④|⑤|优先读|可选读|暂缓读|未分析)/g)) {
+   // Leave != and other operators as text so their meaning stays intact.
+   nodes.push(document.createTextNode(expression.slice(start,match.index)));
+   const icon=document.createElement('span');icon.className='expression-icon';
+   const source=document.querySelector(`.reading-chip input[data-reading-priority="${match[1]}"]`)?.nextElementSibling?.querySelector('svg,[data-priority-level]');
+   if(source) icon.append(source.cloneNode(true)); else icon.textContent=match[1];
+   icon.title=match[1];icon.setAttribute('role','img');icon.setAttribute('aria-label',`阅读建议：${match[1]}`);
+   nodes.push(icon);start=match.index+match[0].length;
+  }
+  nodes.push(document.createTextNode(expression.slice(start)));
+  element.replaceChildren(...nodes);
+ }
  async function filter(resetPage=true, preserveScroll=false) {
   const previousScroll=preserveScroll ? [scrollX, scrollY] : null;
   const version=++renderVersion;
@@ -222,15 +251,20 @@
   try { predicate=compileExpression(expression); } catch (e) { error=e.message; predicate=()=>false; }
   byId('expression-error').textContent=error; byId('expression-error').hidden=!error;
   const description=markedOnly ? '本报告的全部已收藏论文（忽略方向筛选）' : expression || '全部候选论文';
-  byId('filter-expression').textContent=description; byId('category-summary').textContent=description;
-  shownItems=items.filter(item=>markedOnly ? bookmarks.has(item.key) : (item.scores || !expression) && predicate(item.scores || {}));
+  byId('filter-expression').textContent=description; byId('filter-expression').hidden=!advanced;
+  expressionSummary(byId('category-summary'),description);
+  shownItems=items.filter(item=>markedOnly ? bookmarks.has(item.key) : (item.scores || !expression) && predicate({...item.scores, '阅读建议':item.priority || '未分析'}));
   if (markedOnly) { ensureBookmarkOrder(); const ranks=new Map(bookmarkOrder.map((key,i)=>[key,i])); shownItems.sort((a,b)=>ranks.get(a.key)-ranks.get(b.key)); }
   const visible=shownItems.length;
   byId('visible-count').textContent=visible;
-  byId('five-count').textContent=shownItems.filter(item=>item.score===5).length;
-  byId('four-count').textContent=shownItems.filter(item=>item.score===4).length;
+  byId('compgen-five-count').textContent=shownItems.filter(item=>item.scores?.CompGen===5).length;
+  byId('mechinterp-five-count').textContent=shownItems.filter(item=>item.scores?.MechInterp===5).length;
+  for (const [tier,id] of [['①','priority-one-count'],['②','priority-two-count'],['③','priority-three-count']]) {
+   byId(id).textContent=shownItems.filter(item=>item.priority===tier).length;
+  }
   const fresh=shownItems.filter(item=>item.new).length;
   byId('new-count').textContent=fresh; byId('update-count').textContent=visible-fresh;
+  for (const count of document.querySelectorAll('.stats strong')) count.dataset.zero=String(count.textContent==='0');
   updateBookmarkControls();
   byId('empty-state').hidden=visible!==0;
   const pages=Math.max(1,Math.ceil(visible/pageSize)); currentPage=Math.max(1,Math.min(currentPage,pages));
@@ -285,12 +319,13 @@
   saveBookmarks(); refreshBookmarks();
  });
  byId('marked-only').addEventListener('change',()=>filter());
- for (const input of document.querySelectorAll('[data-direction-mode],[data-direction-score]')) input.addEventListener('change',()=>filter());
+ for (const input of document.querySelectorAll('[data-direction-mode],[data-direction-score],[data-reading-priority][type=checkbox]')) input.addEventListener('change',()=>filter());
  byId('category-logic').addEventListener('change',()=>filter()); byId('category-expression').addEventListener('input',()=>filter());
  byId('advanced-filter').addEventListener('change',()=>{const advanced=byId('advanced-filter').checked;byId('basic-filters').disabled=advanced;byId('expression-panel').hidden=!advanced;filter();});
  byId('reset-filters').addEventListener('click',()=>{
   for (const input of document.querySelectorAll('[data-direction-mode]')) input.value=['MechInterp','CompGen'].includes(input.dataset.directionMode)?'include':'ignore';
   for (const input of document.querySelectorAll('[data-direction-score]')) input.value='5';
+  for (const input of document.querySelectorAll('[data-reading-priority][type=checkbox]')) input.checked=input.defaultChecked;
   byId('category-logic').value='or';byId('marked-only').checked=false;byId('advanced-filter').checked=false;byId('basic-filters').disabled=false;byId('expression-panel').hidden=true;filter();
  });
  byId('previous-page').addEventListener('click',()=>{currentPage--;filter(false);});

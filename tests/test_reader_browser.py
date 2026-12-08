@@ -42,6 +42,36 @@ class ReaderBrowserTests(unittest.TestCase):
         generate_mobile_html_report(papers[:3], '2027-01-01', cls.root / 'offline', metadata)
         daily_paper = dict(papers[0], url='https://arxiv.org/abs/2610.00001v2')
         generate_mobile_html_report([daily_paper], '2027-01-01', cls.root / 'daily')
+        systems_paper = dict(daily_paper, title='Systems history', url='https://arxiv.org/abs/2610.99999v1',
+                             eval=dict(daily_paper['eval'], scores=dict(MechInterp=1, CompGen=1, Reasoning=1, Systems=5)))
+        generate_mobile_html_report([daily_paper, systems_paper], '2027-01-01', cls.root / 'historical',
+                                    {'threshold_used': 5, 'filter_categories': ['MechInterp','CompGen','Reasoning','Systems']})
+        from test_author_review import analysis
+        authored = [dict(papers[index], url=f'https://arxiv.org/abs/2610.{index:05d}v1',
+                         eval=dict(papers[index]['eval'], scores={c: papers[index]['eval']['scores'][c]
+                                                               for c in ('MechInterp', 'CompGen')},
+                                   author_analysis=analysis(priority)))
+                    for index, priority in enumerate(('可选读', '暂缓读', '优先读', '可选读', '优先读', '暂缓读'))]
+        generate_mobile_html_report(authored, '2027-01-01', cls.root / 'authored', {'threshold_used': 5})
+        generate_mobile_html_report(authored, '2027-01-01', cls.root / 'authored-paged',
+                                    {'threshold_used': 5}, page_size=2)
+        from test_author_review import tier_analysis
+        four_tier = [dict(papers[index], url=f'https://arxiv.org/abs/2610.{index:05d}v1',
+                          eval=dict(papers[index]['eval'], scores={'MechInterp':5,'CompGen':1},
+                                    author_analysis=tier_analysis(priority)))
+                     for index,priority in enumerate(('③','①','④','②','①','③','②','④'))]
+        generate_mobile_html_report(four_tier, '2027-01-01', cls.root / 'four-tier', {'threshold_used':5})
+        generate_mobile_html_report(four_tier, '2027-01-01', cls.root / 'four-tier-paged',
+                                    {'threshold_used':5}, page_size=2)
+        from test_author_review import five_analysis
+        five_tier=[]
+        for index,(tier,mech,comp,fresh) in enumerate((('①',5,5,True),('①',5,1,False),('②',1,5,True),('③',5,2,False),('④',2,5,True),('⑤',5,5,False))):
+            value=five_analysis(tier)
+            if index==1:value['other_authors_influential']='否'
+            five_tier.append(dict(papers[index],status='v1 (New)' if fresh else 'v2 Update',
+                                  eval=dict(papers[index]['eval'],scores={'MechInterp':mech,'CompGen':comp},author_analysis=value)))
+        generate_mobile_html_report(five_tier,'2027-01-01',cls.root/'five-tier',{'threshold_used':5})
+        generate_mobile_html_report(five_tier,'2027-01-01',cls.root/'five-tier-paged',{'threshold_used':5},page_size=2)
         cls.server = ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(QuietHandler, directory=cls.root))
         cls.thread = threading.Thread(target=cls.server.serve_forever, daemon=True)
         cls.thread.start()
@@ -87,6 +117,127 @@ class ReaderBrowserTests(unittest.TestCase):
         self.page.evaluate("document.getElementById('backup-status').hidden=true")
         self.page.set_input_files('#bookmark-file', dict(name='backup.json', mimeType='application/json', buffer=payload))
         self.page.wait_for_function("!document.getElementById('backup-status').hidden")
+
+    def test_reading_suggestions_default_order_expression_and_reset(self):
+        for kind in ('authored', 'authored-paged'):
+            with self.subTest(kind=kind):
+                self.open(kind)
+                self.wait_cards(2 if kind.endswith('paged') else 4)
+                self.assertEqual(self.page.locator('#visible-count').inner_text(), '4')
+                self.assertEqual(self.page.locator('.paper-card:not([hidden])').first.get_attribute('data-title'), 'Paper 002')
+                self.assertEqual(self.page.locator('[data-direction-mode]').count(), 2)
+                self.assertIn('阅读建议=优先读', self.page.locator('#filter-expression').inner_text())
+                self.page.check('[type=checkbox][data-reading-priority="暂缓读"]')
+                self.page.wait_for_function("document.getElementById('visible-count').textContent === '6'")
+                self.page.check('#advanced-filter')
+                self.page.fill('#category-expression', 'MechInterp=5 AND 阅读建议=暂缓读')
+                self.wait_cards(2)
+                self.assertEqual(self.page.locator('.paper-card:not([hidden])').first.get_attribute('data-title'), 'Paper 001')
+                self.page.fill('#category-expression', '阅读建议=无效')
+                self.page.wait_for_selector('#expression-error:not([hidden])')
+                self.assertEqual(self.page.locator('#visible-count').inner_text(), '0')
+                self.page.click('#reset-filters')
+                self.page.wait_for_function("document.getElementById('visible-count').textContent === '4'")
+                if not kind.endswith('paged'):
+                    self.assertEqual(self.page.locator('.paper-card:not([hidden])').evaluate_all(
+                        "cards => cards.map(card=>card.dataset.readingPriority)"), ['优先读','优先读','可选读','可选读'])
+        self.assertEqual(self.errors, [])
+
+    def test_compact_priority_icons_and_collapsed_author_disclosure(self):
+        self.open('authored')
+        self.wait_cards(4)
+        card = self.page.locator('.paper-card:not([hidden])').first
+        badge = card.locator('.reading-tag')
+        self.assertEqual(badge.locator('svg').get_attribute('data-icon'), 'arrow-up')
+        self.assertEqual(badge.locator('svg').get_attribute('stroke-linecap'), 'round')
+        self.assertEqual(badge.locator('svg').get_attribute('stroke-linejoin'), 'round')
+        self.assertEqual(badge.get_attribute('aria-label'), '阅读建议：优先读')
+        self.assertEqual(self.page.locator('.reading-chip svg').evaluate_all(
+            "icons=>icons.map(icon=>icon.dataset.icon)"), ['arrow-up', 'arrow-right', 'arrow-down'])
+        self.assertEqual(self.page.locator('#category-summary svg').evaluate_all(
+            "icons=>icons.map(icon=>icon.dataset.icon)"), ['arrow-up', 'arrow-right'])
+        self.assertTrue(self.page.locator('#filter-expression').is_hidden())
+        self.assertEqual(self.page.locator('.author-background[open]').count(), 0)
+        self.assertTrue(card.locator('.author-content').is_hidden())
+        card.locator('.author-background summary').click()
+        self.assertTrue(card.locator('.author-content').is_visible())
+        self.assertTrue(card.locator('.author-sources a').is_visible())
+        self.assertEqual(card.locator('.abstract[open]').count(), 0)
+        card.locator('.author-background summary').click()
+        self.assertTrue(card.locator('.author-content').is_hidden())
+        self.page.set_viewport_size({'width': 390, 'height': 844})
+        self.page.click('#theme-toggle')
+        card.locator('.author-background summary').click()
+        self.assertTrue(card.locator('.author-content').is_visible())
+        self.assertFalse(self.page.evaluate('document.documentElement.scrollWidth > innerWidth'))
+        self.assertEqual(self.errors, [])
+
+    def test_historical_reader_retains_four_directions_and_systems_only_paper(self):
+        self.open('historical')
+        self.wait_cards(1)
+        self.assertEqual(self.page.locator('[data-direction-mode]').count(), 4)
+        self.assertEqual(self.page.locator('.paper-card[data-title="Systems history"]').count(), 1)
+        self.page.select_option('#Systems-mode', 'include')
+        self.wait_cards(2)
+        self.page.select_option('#MechInterp-mode', 'ignore')
+        self.page.select_option('#CompGen-mode', 'ignore')
+        self.wait_cards(1)
+        self.assertEqual(self.page.locator('.paper-card:not([hidden])').first.get_attribute('data-title'), 'Systems history')
+        self.assertEqual(self.errors, [])
+
+    def test_four_tier_defaults_sorting_and_expressions(self):
+        for kind in ('four-tier','four-tier-paged'):
+            with self.subTest(kind=kind):
+                self.open(kind)
+                self.wait_cards(2 if kind.endswith('paged') else 4)
+                self.assertEqual(self.page.locator('#visible-count').inner_text(),'4')
+                self.assertEqual(self.page.locator('.paper-card:not([hidden])').first.get_attribute('data-reading-priority'),'①')
+                self.assertEqual(self.page.locator('.reading-chip [data-priority-level]').all_text_contents(),['1','2','3','4'])
+                self.assertIn('优先级=① OR 优先级=②',self.page.locator('#category-expression').input_value())
+                self.page.check('#advanced-filter')
+                self.page.fill('#category-expression','MechInterp=5 AND 优先级=③')
+                self.wait_cards(2)
+                self.assertEqual(self.page.locator('.paper-card:not([hidden])').first.get_attribute('data-reading-priority'),'③')
+                self.page.locator('.paper-card:not([hidden]) .author-background summary').first.click()
+                self.assertEqual(self.page.locator('.paper-card:not([hidden])').first.locator('.author-fact').count(),2)
+                self.page.fill('#category-expression','优先级=4')
+                self.wait_cards(2)
+                self.assertEqual(self.page.locator('.paper-card:not([hidden])').first.get_attribute('data-reading-priority'),'④')
+                self.page.click('#reset-filters')
+                self.page.wait_for_function("document.getElementById('visible-count').textContent==='4'")
+                self.page.uncheck('[type=checkbox][data-reading-priority="①"]')
+                self.page.uncheck('[type=checkbox][data-reading-priority="②"]')
+                self.page.wait_for_function("document.getElementById('visible-count').textContent==='0'")
+                self.assertTrue(self.page.locator('#expression-error').is_hidden())
+        self.assertEqual(self.errors,[])
+
+    def test_five_tier_filtered_counters_cover_all_matching_pages(self):
+        for kind in ('five-tier','five-tier-paged'):
+            with self.subTest(kind=kind):
+                self.open(kind)
+                self.page.wait_for_function("document.getElementById('visible-count').textContent==='3'")
+                def counts():
+                    return [self.page.locator('#'+key).inner_text() for key in (
+                        'visible-count','compgen-five-count','mechinterp-five-count','new-count','update-count',
+                        'priority-one-count','priority-two-count','priority-three-count')]
+                self.assertEqual(counts(),['3','2','2','2','1','2','1','0'])
+                self.assertEqual(self.page.locator('.reading-chip [data-priority-level]').all_text_contents(),['1','2','3','4','5'])
+                self.assertEqual(self.page.locator('.paper-card:not([hidden])').first.get_attribute('data-title'),'Paper 000')
+                self.page.check('[type=checkbox][data-reading-priority="③"]')
+                self.page.wait_for_function("document.getElementById('visible-count').textContent==='4'")
+                self.assertEqual(counts(),['4','2','3','2','2','2','1','1'])
+                self.page.check('#advanced-filter')
+                self.page.fill('#category-expression','CompGen=5 AND 优先级=5')
+                self.wait_cards(1)
+                self.assertEqual(counts(),['1','1','1','0','1','0','0','0'])
+                self.page.locator('.paper-card:not([hidden]) .author-background summary').first.click()
+                self.assertEqual(self.page.locator('.paper-card:not([hidden])').first.locator('.author-fact strong').all_text_contents(),['一作发表','其他作者','学校机构'])
+                self.page.click('#reset-filters')
+                self.page.wait_for_function("document.getElementById('visible-count').textContent==='3'")
+                self.page.set_viewport_size({'width':390,'height':844})
+                self.assertFalse(self.page.evaluate('document.documentElement.scrollWidth>innerWidth'))
+                self.page.set_viewport_size({'width':1280,'height':900})
+        self.assertEqual(self.errors,[])
 
     def test_global_filter_paging_and_lazy_formulas(self):
         requests = []

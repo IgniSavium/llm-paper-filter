@@ -6,7 +6,7 @@ from daily_arxiv.paths import RUNS_DIR
 import sys
 import tempfile
 
-from daily_arxiv.filtering.prompts import SYSTEM_PROMPT, evaluation_score
+from daily_arxiv.filtering.prompts import SYSTEM_PROMPT, CATEGORIES, evaluation_score
 from daily_arxiv.filtering.pipeline import (
     TRANSLATION_PROMPT, DATA_BOUNDARY, TranslationContentError,
     result_schema, validate_results, decode_translation_parts, paper_prompt,
@@ -49,7 +49,8 @@ class LocalClient:
     def request(self, instruction, records, translation=False):
         prompt = paper_prompt(instruction, records, translation)
         # The same instructions and data boundary are used by both transports.
-        schema = result_schema(translation, segmented=translation)
+        schema = result_schema(translation, segmented=translation,
+                               categories=getattr(self, "scoring_categories", CATEGORIES))
         messages = [{'role': 'system', 'content': instruction + '\n\n' + DATA_BOUNDARY
                      + '\nResponse JSON schema:\n' + json.dumps(schema)},
                     {'role': 'user', 'content': prompt.split('Paper data (JSON):\n', 1)[1]}]
@@ -173,6 +174,10 @@ def main(argv=None, default_model_path='./weights/Llama-3.3-70B-Instruct', defau
     papers, date, metadata = load_filter_input(args)
     conference = metadata.get('source') == 'openreview'
     args.threshold = (args.threshold if args.threshold is not None else 4) if conference else 5
+    if conference:
+        from daily_arxiv.filtering.prompts import CONFERENCE_PROMPT_SHA256, LEGACY_CATEGORIES
+        metadata.update(filter_prompt_sha256=CONFERENCE_PROMPT_SHA256,
+                        filter_categories=list(LEGACY_CATEGORIES))
     digest = paper_info_digest(papers)
     if reuse_completed_input(args.save_dir, date, papers, minimum_threshold=None if conference else 5):
         return
@@ -182,9 +187,13 @@ def main(argv=None, default_model_path='./weights/Llama-3.3-70B-Instruct', defau
             args.threshold = completed_date_threshold(args.save_dir, date, args.threshold)
         prior = prior_paper_results(args.save_dir, papers)
         client = create_client(args) if needs_inference(papers, prior, args.threshold) else None
+        if conference and client is not None:
+            from daily_arxiv.filtering.prompts import CONFERENCE_SYSTEM_PROMPT, LEGACY_CATEGORIES
+            client.evaluation_prompt = CONFERENCE_SYSTEM_PROMPT
+            client.scoring_categories = LEGACY_CATEGORIES
         papers, translated = run_filter(papers, client, args.cache_dir or args.save_dir / '.local_cache',
                                         args.threshold, args.batch_size, args.translation_batch_size,
-                                        workers=1, prior=prior)  # Serialize access to the local GPU engine.
+                                        workers=1, prior=prior, daily=not conference)  # Serialize access to the local GPU engine.
     else:
         translated = []
     save_reports(papers, translated, date, args.threshold, args.save_dir,

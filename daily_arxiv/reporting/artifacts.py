@@ -49,7 +49,7 @@ def validate_payloads(reports, day):
     from daily_arxiv.filtering.pipeline import validate_translated_paper
     metadata = reports['all_papers']['metadata']
     fields = ('target_date', 'paper_info_sha256', 'threshold_used',
-              'filter_prompt_sha256', 'translation_contract_sha256', 'scoring_mode')
+              'filter_prompt_sha256', 'translation_contract_sha256', 'scoring_mode', 'author_analysis_contract')
     if metadata.get('target_date') != day:
         raise ValueError('Mismatched report date')
     for report in reports.values():
@@ -71,6 +71,12 @@ def validate_payloads(reports, day):
         raise ValueError('Translations do not match the selected papers')
     for paper in translated:
         validate_translated_paper(paper)
+        if metadata.get('author_analysis_contract'):
+            from daily_arxiv.filtering.authors import validate_author_analysis
+            analysis = validate_author_analysis(paper['eval'].get('author_analysis'))
+            if (analysis.get('contract') != metadata['author_analysis_contract']
+                    or analysis.get('paper_url') != paper['url']):
+                raise ValueError('Author analysis does not match this paper and contract')
 
 
 def load_completed_report(root, day):

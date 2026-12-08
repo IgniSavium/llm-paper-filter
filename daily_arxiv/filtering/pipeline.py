@@ -34,7 +34,7 @@ Return only JSON matching the provided schema. Evaluate every paper independentl
 For batches, return an object with a results array and preserve each supplied id."""
 
 
-def result_schema(translation=False, segmented=False):
+def result_schema(translation=False, segmented=False, categories=CATEGORIES):
     fields = {"id": {"type": "string"}}
     if translation:
         fields.update({key + ("_parts" if segmented else ""):
@@ -43,8 +43,8 @@ def result_schema(translation=False, segmented=False):
     else:
         fields.update({
             "scores": {"type": "object", "additionalProperties": False,
-                       "properties": {c: {"type": "integer", "minimum": 1, "maximum": 5} for c in CATEGORIES},
-                       "required": list(CATEGORIES)},
+                       "properties": {c: {"type": "integer", "minimum": 1, "maximum": 5} for c in categories},
+                       "required": list(categories)},
             "reason": {"type": "string"},
         })
     return {
@@ -242,10 +242,11 @@ def decode_translation_parts(payload, records):
 
 
 def process_batches(papers, client, cache_dir, batch_size=3, translation=False, workers=1):
-    instruction = TRANSLATION_PROMPT if translation else SYSTEM_PROMPT
+    instruction = TRANSLATION_PROMPT if translation else getattr(client, "evaluation_prompt", SYSTEM_PROMPT)
     pending = []
     results = {}
-    schema = result_schema(translation, segmented=translation)
+    schema = result_schema(translation, segmented=translation,
+                           categories=getattr(client, "scoring_categories", CATEGORIES))
     for index, paper in enumerate(papers):
         paper_id = str(index)
         record = {"id": paper_id, "title": paper["title"], "abstract": paper["abstract"]}
@@ -508,7 +509,7 @@ def paper_prompt(instruction, records, translation=False, fragments_only=False):
 
 
 def run_filter(papers, client, cache_dir, threshold=4, batch_size=3,
-               translation_batch_size=10, workers=1, prior=None):
+               translation_batch_size=10, workers=1, prior=None, *, daily=False):
     from daily_arxiv.reporting.artifacts import content_key
     prior = prior or {}
     pending = [p for p in papers if content_key(p) not in prior]
@@ -519,6 +520,9 @@ def run_filter(papers, client, cache_dir, threshold=4, batch_size=3,
         old = prior.get(content_key(paper), new_by_key.get(content_key(paper)))
         paper['eval'] = copy.deepcopy(old['eval'])
         paper['eval'].pop('zh_reason', None)
+        if daily and isinstance(paper['eval'].get('scores'), dict):
+            paper['eval']['scores'] = {c: paper['eval']['scores'][c] for c in CATEGORIES}
+            paper['eval'] = normalize_evaluation(paper['eval'])
     hits = [paper for paper in evaluated if evaluation_score(paper['eval']) >= threshold]
     pending_zh = [p for p in hits if not prior.get(content_key(p), {}).get('zh_abstract')]
     fresh_zh = (process_batches(pending_zh, client, cache_dir, translation_batch_size,

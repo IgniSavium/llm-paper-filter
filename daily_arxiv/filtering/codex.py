@@ -39,6 +39,9 @@ class CodexClient:
         self.timeout = timeout
         self.retries = retries
         self.env = os.environ.copy()
+        self.service_tier = self.env.get('ARXIV_CODEX_SERVICE_TIER', 'default')
+        if self.service_tier not in ('default', 'priority'):
+            raise ValueError('ARXIV_CODEX_SERVICE_TIER must be default or priority')
         for key in ("OPENAI_API_KEY", "CODEX_API_KEY", "OPENAI_BASE_URL"):
             self.env.pop(key, None)
 
@@ -56,14 +59,23 @@ class CodexClient:
             raise RuntimeError("Update Codex CLI: npm install -g @openai/codex. "
                                "This script requires --ignore-user-config and --ephemeral.")
 
-    def request(self, instruction, records, translation=False):
-        expected_ids = [record["id"] for record in records]
+    def request_author_analysis(self, record):
+        from daily_arxiv.filtering.authors import AUTHOR_PROMPT
+        return self.request(AUTHOR_PROMPT, [record], author_analysis=True)
+
+    def request(self, instruction, records, translation=False, *, author_analysis=False):
+        expected_ids = [] if author_analysis else [record["id"] for record in records]
         # A failed translation batch is split into single papers by the shared
         # pipeline. Remove synthetic formula context from singleton requests so
         # the model cannot keep copying it into the translated prose on retries.
         prompt = paper_prompt(instruction, records, translation,
                               fragments_only=translation and len(records) == 1)
-        schema = result_schema(translation, segmented=translation)
+        schema = result_schema(translation, segmented=translation,
+                               categories=getattr(self, 'scoring_categories', CATEGORIES))
+        if author_analysis:
+            from daily_arxiv.filtering.authors import author_schema
+            prompt = instruction + '\n论文资料：\n' + json.dumps(records[0], ensure_ascii=False)
+            schema = author_schema()
         if translation and len(records) == 1:
             # Split/retried papers have a known output shape. Enforce counts at
             # generation time as well as checking them after the response.
@@ -81,6 +93,7 @@ class CodexClient:
             schema['properties']['results'].update(minItems=1, maxItems=1)
         error = ""
         for attempt in range(self.retries):
+            payload = None
             try:
                 with tempfile.TemporaryDirectory(prefix="arxiv-codex-") as work_dir:
                     schema_path = Path(work_dir) / "schema.json"
@@ -93,13 +106,16 @@ class CodexClient:
                         "-c", 'forced_login_method="chatgpt"',
                         "-c", 'model_provider="openai"',
                         "-c", f'model_reasoning_effort="{self.effort}"',
-                        "-c", 'web_search="disabled"',
+                        "-c", f'service_tier="{self.service_tier}"',
+                        "-c", 'web_search="live"' if author_analysis else 'web_search="disabled"',
                         "-c", "features.shell_tool=false",
                         "-c", "features.apps=false", "-c", "features.plugins=false",
                         "-c", "features.multi_agent=false",
                         "--output-schema", str(schema_path),
                         "--output-last-message", str(output_path), "-",
                     ]
+                    if author_analysis:
+                        command.insert(2, '--json')
                     process = subprocess.run(command, input=prompt, capture_output=True,
                                              text=True, env=self.env, timeout=self.timeout)
                     if process.returncode != 0:
@@ -110,8 +126,22 @@ class CodexClient:
                                 "confirm model availability for this account/workspace. "
                                 "No alternative model or API billing was used; completed batches remain cached.")
                         raise RuntimeError(f"Codex exited {process.returncode}: "
-                                           f"{process.stderr[-2000:]}")
+                                           f"{(process.stderr + process.stdout)[-2000:]}")
                     payload = json.loads(output_path.read_text(encoding="utf-8"))
+                    if author_analysis:
+                        from daily_arxiv.filtering.authors import normalize_author_response
+                        events = []
+                        for line in process.stdout.splitlines():
+                            try:
+                                events.append(json.loads(line))
+                            except ValueError:
+                                pass
+                        searched = any(event.get('type') == 'item.completed'
+                                       and event.get('item', {}).get('type') == 'web_search'
+                                       for event in events if isinstance(event, dict))
+                        if not searched:
+                            raise ValueError('Author analysis did not perform a web search; retry required')
+                        return normalize_author_response(payload, records[0])
                     received = (decode_translation_parts(payload, records) if translation
                                 else validate_results(payload, expected_ids))
                     return received
@@ -119,6 +149,10 @@ class CodexClient:
                 raise
             except (OSError, ValueError, RuntimeError, subprocess.TimeoutExpired) as exc:
                 error = str(exc)
+                if author_analysis and isinstance(exc, ValueError):
+                    prompt += '\n输出校验反馈：' + error + '。请针对该问题修正，保留已查实的证据，按 schema 返回。'
+                    if payload is not None:
+                        prompt += '\n上一轮待修正结果（其中事实仍须核实）：\n' + json.dumps(payload, ensure_ascii=False)
                 if translation and isinstance(exc, ValueError):
                     content_error = exc if isinstance(exc, TranslationContentError) else TranslationContentError(error)
                     if len(records) > 1 or attempt + 1 == self.retries:
@@ -173,6 +207,13 @@ def main(argv=None):
     papers, date, source_metadata = load_filter_input(args)
     conference = source_metadata.get('source') == 'openreview'
     args.threshold = (args.threshold if args.threshold is not None else 4) if conference else 5
+    if conference:
+        from daily_arxiv.filtering.prompts import CONFERENCE_PROMPT_SHA256, LEGACY_CATEGORIES
+        source_metadata.update(filter_prompt_sha256=CONFERENCE_PROMPT_SHA256,
+                               filter_categories=list(LEGACY_CATEGORIES))
+    else:
+        from daily_arxiv.filtering.authors import AUTHOR_CONTRACT
+        source_metadata['author_analysis_contract'] = AUTHOR_CONTRACT
     input_digest = paper_info_digest(papers)
     if reuse_completed_input(args.save_dir, date, papers, minimum_threshold=None if conference else 5):
         return
@@ -187,8 +228,23 @@ def main(argv=None):
             client = CodexClient(args.codex_bin, args.reasoning_effort, args.timeout, args.max_retries,
                                  model=args.model)
             client.check_login()
+            if conference:
+                from daily_arxiv.filtering.prompts import CONFERENCE_SYSTEM_PROMPT, LEGACY_CATEGORIES
+                client.evaluation_prompt = CONFERENCE_SYSTEM_PROMPT
+                client.scoring_categories = LEGACY_CATEGORIES
+            else:
+                client.evaluation_prompt = SYSTEM_PROMPT
+                client.scoring_categories = CATEGORIES
         papers, translated = run_filter(papers, client, cache_dir, args.threshold,
-                                        args.batch_size, args.translation_batch_size, args.workers, prior=prior)
+                                        args.batch_size, args.translation_batch_size, args.workers, prior=prior,
+                                        daily=not conference)
+        if not conference and translated:
+            if client is None:
+                client = CodexClient(args.codex_bin, args.reasoning_effort, args.timeout,
+                                     args.max_retries, model=args.model)
+                client.check_login()
+            from daily_arxiv.filtering.authors import enrich_authors
+            papers, translated = enrich_authors(papers, translated, client, cache_dir)
     else:
         translated = []
     save_reports(papers, translated, date, args.threshold, args.save_dir,
