@@ -4,6 +4,7 @@ The snapshot uses the existing conference corpus format. Provenance identifies
 the official website; acceptance is verified from its exact main-track source.
 """
 import argparse
+from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone
 from html.parser import HTMLParser
@@ -26,6 +27,7 @@ ORIGIN = 'https://neurips.cc'
 LIST_URL = ORIGIN + '/static/virtual/data/neurips-{year}-orals-posters.json'
 ABSTRACTS_URL = ORIGIN + '/static/virtual/data/neurips-{year}-abstracts.json'
 ABSTRACT_PARSER_VERSION = 1
+FORUM_URL = re.compile(r'https://openreview.net/forum\?id=([A-Za-z0-9_-]+)')
 VOID_TAGS = frozenset(('area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'param', 'source', 'track', 'wbr'))
 
 
@@ -74,22 +76,33 @@ def main_track_papers(payload, abstracts, year):
     venueid = f'NeurIPS.cc/{year}/Conference'
     source = 'https://openreview.net/group?id=' + venueid
     papers = {}
+    forums_by_title_and_authors = defaultdict(set)
     ranks = {'poster': 0, 'spotlight': 1, 'oral': 2}
-    for row in rows:
-        if row.get('sourceurl') != source:
-            continue
-        match = re.fullmatch(r'https://openreview.net/forum\?id=([A-Za-z0-9_-]+)', row.get('paper_url') or '')
+    main_events = [row for row in rows if row.get('sourceurl') == source]
+    # Process linked events first so a linkless oral can match its linked poster.
+    for row in sorted(main_events, key=lambda row: not row.get('paper_url')):
+        paper_url = row.get('paper_url') or ''
+        match = FORUM_URL.fullmatch(paper_url)
         decision = re.fullmatch(r'Accept \((poster|spotlight|oral)\)', row.get('decision') or '')
         detail = row.get('virtualsite_url', '')
         title = row.get('name')
         authors = row.get('authors')
-        if (not match or not decision or not isinstance(title, str) or not title.strip()
+        if ((paper_url and not match) or not decision or not isinstance(title, str) or not title.strip()
                 or not isinstance(authors, list) or not authors
                 or any(not isinstance(a, dict) or not isinstance(a.get('fullname'), str)
                        or not a['fullname'].strip() for a in authors)
                 or not re.fullmatch(rf'/virtual/{year}/(?:poster|oral)/[0-9]+', detail)):
             raise ValueError(f'Invalid main-track event: {row.get("id")}')
-        forum = match[1]
+        author_names = [a['fullname'].strip() for a in authors]
+        identity = (' '.join(title.split()), tuple(author_names))
+        if match:
+            forum = match[1]
+            forums_by_title_and_authors[identity].add(forum)
+        else:
+            candidates = forums_by_title_and_authors[identity]
+            if len(candidates) != 1:
+                raise ValueError(f'Unresolved main-track event without forum URL: {row.get("id")}')
+            forum, = candidates
         label = decision[1]
         abstract = abstracts.get(str(row['id']))
         if abstract is not None and (not isinstance(abstract, str) or not abstract.strip()):
@@ -105,8 +118,8 @@ def main_track_papers(payload, abstracts, year):
                 old['abstract_source_url'] = ABSTRACTS_URL.format(year=year)
             continue
         paper = dict(title=title.strip(), abstract=abstract.strip() if abstract else '',
-                     authors=[a['fullname'].strip() for a in authors],
-                     url=row['paper_url'], openreview_id=forum, conference='NeurIPS', year=year,
+                     authors=author_names,
+                     url=paper_url, openreview_id=forum, conference='NeurIPS', year=year,
                      venueid=venueid, venue=f'NeurIPS {year} {label}', status=f'NeurIPS {year} Accepted',
                      official_url=ORIGIN + detail, metadata_source='neurips_official_website',
                      abstract_source_url=ABSTRACTS_URL.format(year=year) if abstract else None)

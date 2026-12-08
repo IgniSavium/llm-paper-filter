@@ -43,6 +43,18 @@ class WebsiteTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'Conflicting titles'):
             main_track_papers(dict(results=[event(), changed], count=2), {}, 2026)
 
+    def test_linkless_oral_matches_only_a_unique_linked_paper(self):
+        oral = dict(event(101, kind='oral'), paper_url='', virtualsite_url='/virtual/2026/oral/101')
+        rows = [oral, event()]
+        papers = main_track_papers(dict(results=rows, count=2), {}, 2026)
+        self.assertEqual(len(papers), 1)
+        self.assertEqual(papers[0]['openreview_id'], 'paper1')
+        self.assertEqual(papers[0]['venue'], 'NeurIPS 2026 oral')
+        self.assertTrue(papers[0]['official_url'].endswith('/poster/100'))
+        for rows in ([oral], [oral, event(), event(102, 'different-forum')]):
+            with self.assertRaisesRegex(ValueError, 'Unresolved main-track event'):
+                main_track_papers(dict(results=rows, count=len(rows)), {}, 2026)
+
     def test_html_abstract_preserves_math_entities_and_excludes_surroundings(self):
         html = '<h1>Title</h1><div id="abstractText"><div><p>Full $x_1$ &amp; $x_2$.<br/>Next paragraph.<br/>End.</p></div></div><p>Show more</p>'
         text = parse_abstract(html)
