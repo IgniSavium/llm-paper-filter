@@ -16,7 +16,7 @@ from daily_arxiv.paths import PROJECT_DIR, RUNS_DIR
 from daily_arxiv.filtering.prompts import (
     CATEGORIES, LEGACY_CATEGORIES, REVIEW_INSTRUCTIONS, CONFERENCE_REVIEW_INSTRUCTIONS, report_categories,
 )
-from daily_arxiv.filtering.authors import AUTHOR_PROMPT
+from daily_arxiv.filtering.authors import AUTHOR_PROMPT, PRIORITIES
 from daily_arxiv.reporting.artifacts import load_completed_report
 from daily_arxiv.reporting.html import generate_mobile_html_report
 
@@ -56,6 +56,15 @@ def export_site(model_dir, destination, first_date=FIRST_DATE, through_date=None
         complete = load_completed_report(model_dir, day)
         payload = complete['hits_zh']
         categories = report_categories(complete['all_papers']['all_papers_evaluated'], payload['metadata'])
+        published = [paper for paper in payload['hits_zh']
+                     if any(paper.get('eval', {}).get('scores', {}).get(category) == DAILY_PUBLICATION_THRESHOLD
+                            for category in categories)]
+        priorities = [(paper.get('eval', {}).get('author_analysis') or {}).get('priority')
+                      for paper in published]
+        priority_counts = {tier: priorities.count(tier) for tier in PRIORITIES}
+        priority_summary = ({'priority_counts': priority_counts,
+                             'priority_unanalyzed': sum(tier not in PRIORITIES for tier in priorities)}
+                            if any(priority_counts.values()) else {})
         generation = report_generation_digest(complete) if categories == LEGACY_CATEGORIES else None
         existing = previous.get(day, {})
         existing_path = reports / f'report_{day}.html'
@@ -66,11 +75,8 @@ def export_site(model_dir, destination, first_date=FIRST_DATE, through_date=None
                 and hashlib.sha256(existing_path.read_bytes()).hexdigest() == existing.get('html_sha256')):
             # Published historical snapshots keep their original reading experience.
             # Changed source results or modified HTML are rebuilt and validated below.
-            entries.append(existing)
+            entries.append(dict(existing, **priority_summary))
             continue
-        published = [paper for paper in payload['hits_zh']
-                     if any(paper.get('eval', {}).get('scores', {}).get(category) == DAILY_PUBLICATION_THRESHOLD
-                            for category in categories)]
         if not published:
             all_papers = complete['all_papers']
             hits = complete['hits']
@@ -96,7 +102,7 @@ def export_site(model_dir, destination, first_date=FIRST_DATE, through_date=None
         counts = {category: sum(p.get('eval', {}).get('scores', {}).get(category) == 5
                                 for p in published) for category in categories}
         entry = {'date': day, 'url': 'reports/' + source.name,
-                 'papers': len(published), 'score_5_counts': counts}
+                 'papers': len(published), 'score_5_counts': counts, **priority_summary}
         if generation:
             entry.update(report_generation_sha256=generation,
                          html_sha256=hashlib.sha256((reports / source.name).read_bytes()).hexdigest())
@@ -108,9 +114,28 @@ def export_site(model_dir, destination, first_date=FIRST_DATE, through_date=None
         if stale.name not in keep:
             stale.unlink()
     def score_counts(row):
-        return '<div class="score-counts">' + ''.join(
+        scores = '<div class="score-counts">' + ''.join(
             f'<span class="score-count">{category} · 5 分<b>{row["score_5_counts"][category]} 篇</b></span>'
             for category in row["score_5_counts"]) + '</div>'
+        counts = row.get('priority_counts')
+        if not counts:
+            return scores
+        first, second = counts['①'], counts['②']
+        def marker(tier):
+            rank = PRIORITIES.index(tier) + 1
+            return f'<span class="summary-tier" role="img" aria-label="优先级{tier}">{rank}</span>'
+
+        remaining = '<span class="priority-separator">·</span>'.join(
+            f'<span class="priority-pair">{marker(tier)}<span>{counts[tier]}</span></span>'
+            for tier in PRIORITIES[2:])
+        if row.get('priority_unanalyzed'):
+            remaining += f'<span> · 未分析 {row["priority_unanalyzed"]}</span>'
+        return ('<div class="entry-counts">' + scores
+                + '<div class="priority-summary" aria-label="阅读优先级统计">'
+                f'<span class="priority-equation">{marker("①")}<span>+</span>{marker("②")}'
+                f'<span>=</span><span>{first}</span><span>+</span><span>{second}</span><span>=</span>'
+                f'<strong class="priority-total">{first + second}</strong></span>'
+                f'<span class="priority-other">{remaining}</span></div></div>')
 
     months = {}
     for row in entries:
@@ -133,7 +158,7 @@ def export_site(model_dir, destination, first_date=FIRST_DATE, through_date=None
                       f'<ul class="archive">{rows}</ul></details>')
     latest = next((row for row in entries if row['url']), None)
     latest_card = (f'<a class="latest" href="{latest["url"]}"><strong>阅读最新日报 · {latest["date"]} ↗</strong>'
-                   f'<span class="description">{latest["papers"]} 篇候选论文 · 可在日报内继续筛选</span>{score_counts(latest)}</a>'
+                   f'<span class="description">{latest["papers"]} 篇候选论文</span>{score_counts(latest)}</a>'
                    if latest else ('<div class="latest"><strong>暂无有效日报</strong><span class="description">已检查的日期见下方归档。</span></div>' if entries
                                    else f'<div class="latest"><strong>首份日报 · {first_date}</strong><span class="description">正在生成评分和双语摘要，完成后自动上线。</span></div>'))
     # Use the actual prompt sections, so the displayed rubric follows code changes.
