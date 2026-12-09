@@ -6,7 +6,15 @@
     "score_5_counts": {
       "MechInterp": 13,
       "CompGen": 2
-    }
+    },
+    "priority_counts": {
+      "①": 1,
+      "②": 3,
+      "③": 2,
+      "④": 7,
+      "⑤": 2
+    },
+    "priority_unanalyzed": 0
   },
   {
     "date": "2026-12-06",
@@ -35,7 +43,15 @@
     "score_5_counts": {
       "MechInterp": 11,
       "CompGen": 2
-    }
+    },
+    "priority_counts": {
+      "①": 2,
+      "②": 0,
+      "③": 4,
+      "④": 4,
+      "⑤": 3
+    },
+    "priority_unanalyzed": 0
   },
   {
     "date": "2026-12-03",
@@ -44,7 +60,15 @@
     "score_5_counts": {
       "MechInterp": 14,
       "CompGen": 2
-    }
+    },
+    "priority_counts": {
+      "①": 1,
+      "②": 5,
+      "③": 8,
+      "④": 1,
+      "⑤": 1
+    },
+    "priority_unanalyzed": 0
   },
   {
     "date": "2026-12-02",
@@ -53,7 +77,15 @@
     "score_5_counts": {
       "MechInterp": 18,
       "CompGen": 2
-    }
+    },
+    "priority_counts": {
+      "①": 2,
+      "②": 6,
+      "③": 5,
+      "④": 4,
+      "⑤": 3
+    },
+    "priority_unanalyzed": 0
   },
   {
     "date": "2026-12-01",
@@ -62,7 +94,15 @@
     "score_5_counts": {
       "MechInterp": 27,
       "CompGen": 3
-    }
+    },
+    "priority_counts": {
+      "①": 1,
+      "②": 10,
+      "③": 10,
+      "④": 4,
+      "⑤": 4
+    },
+    "priority_unanalyzed": 0
   },
   {
     "date": "2026-11-30",
