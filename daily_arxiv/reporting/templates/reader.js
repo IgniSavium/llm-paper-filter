@@ -302,6 +302,13 @@
   }
  }
  container.addEventListener('click',event=>{
+  const copyButton=event.target.closest('[data-copy]');
+  if (copyButton) {
+   const item=JSON.parse(copyButton.closest('.paper-card').dataset.paperMetadata);
+   const entry=copyButton.dataset.copy==='entry';
+   copyText(entry ? paperEntry(item) : item.url, entry ? '已复制论文条目。' : `已复制 ${copyButton.dataset.source} 链接。`, copyButton);
+   return;
+  }
   const returnButton=event.target.closest('.outline-return');
   if (returnButton) {
    const outline=byId('bookmarked-outline');
@@ -370,7 +377,7 @@
    infoButton.addEventListener('click',async()=>{if(paged){currentPage=Math.floor(index/pageSize)+1;await filter(false);}const card=document.getElementById(item.id);card?.scrollIntoView({block:'start'});card?.querySelector('.outline-return')?.focus({preventScroll:true});});actions.append(infoButton);
    const exportButton=document.createElement('button');exportButton.type='button';exportButton.textContent='↗';exportButton.title='复制这篇论文的 Markdown metadata';
    exportButton.setAttribute('aria-label',exportButton.title);
-   exportButton.addEventListener('click',async()=>{try{const card=await cardFor(item);await copyMarkdown(paperMetadataMarkdown(card),'已复制论文 metadata。',exportButton);}catch(error){message(`加载失败：${error.message}`);}});actions.append(exportButton);
+   exportButton.addEventListener('click',async()=>{try{const card=await cardFor(item);await copyText(paperMetadataMarkdown(card),'已复制论文 metadata。',exportButton);}catch(error){message(`加载失败：${error.message}`);}});actions.append(exportButton);
    for(const [direction,text,disabled] of [['up','↑',index===0],['down','↓',index===shown.length-1]]){
     const button=document.createElement('button');button.type='button';button.textContent=text;button.disabled=disabled;button.dataset.direction=direction;button.setAttribute('aria-label',direction==='up'?'上移这篇论文':'下移这篇论文');
     button.addEventListener('click',async()=>{await moveBookmark(item.key,shown[index+(direction==='up'?-1:1)].key,direction==='down');const replacement=Array.from(byId('bookmark-list').children).find(row=>row.dataset.key===item.key);const focus=replacement?.querySelector(`button[data-direction="${direction}"]:not(:disabled)`)||replacement?.querySelector('a');focus?.focus({preventScroll:true});});actions.append(button);
@@ -388,10 +395,11 @@
  byId('bookmark-list').addEventListener('dragend',()=>{draggedKey=null;clearDrag();});
  const clean=value=>String(value??'').replace(/\s+/g,' ').trim();
  const escapeMarkdown=value=>Array.from(clean(value),char=>'`*_{}[]<>'.includes(char)||char.charCodeAt(0)===92?String.fromCharCode(92)+char:char).join('');
+ const paperEntry=item=>`- [${escapeMarkdown(item.title)}](<${item.url}>)${item.authors.length?' — '+escapeMarkdown(item.authors.join(', ')):''}`;
  byId('export-bookmarks').addEventListener('click',async()=>{
   ensureBookmarkOrder();const selected=bookmarkOrder.filter(key=>itemByKey.has(key)).map(key=>itemByKey.get(key));
-  const text=selected.map(item=>`- [${escapeMarkdown(item.title)}](<${item.url}>)${item.authors.length?' — '+escapeMarkdown(item.authors.join(', ')):''}`).join('\n\n')+'\n';
-  await copyMarkdown(text,`已复制本报告 ${selected.length} 篇收藏的 Markdown。`,byId('export-bookmarks'));
+  const text=selected.map(paperEntry).join('\n\n')+'\n';
+  await copyText(text,`已复制本报告 ${selected.length} 篇收藏的 Markdown。`,byId('export-bookmarks'));
  });
  function paperMetadataMarkdown(card){
   const data=JSON.parse(card.dataset.paperMetadata),title=clean(data.title);
@@ -404,8 +412,11 @@
    '- **Published**: '+stamp(data.published),'- **Updated**: '+stamp(data.updated),'- **Categories**: '+escapeMarkdown((data.categories||[]).join(', ')),
    '- **Comment**: '+escapeMarkdown(data.comment??'None'),'- **Journal Reference**: '+escapeMarkdown(data.journal_ref??'None'),'- **URL**: '+clean(data.url),'','🥜**TLDR**:','','---',''].join('\n');
  }
- async function copyMarkdown(text,messageText,button){
-  const status=byId('bookmark-copy-status'),fallback=byId('bookmark-markdown');button.disabled=true;status.hidden=false;fallback.hidden=true;
+ async function copyText(text,messageText,button){
+  const footer=button.closest('footer');
+  const status=footer ? footer.querySelector('.copy-status') : byId('bookmark-copy-status');
+  const fallback=footer ? footer.querySelector('.copy-fallback') : byId('bookmark-markdown');
+  button.disabled=true;status.hidden=false;fallback.hidden=true;
   try{await navigator.clipboard.writeText(text);status.textContent=messageText;}catch(_){fallback.value=text;fallback.hidden=false;fallback.focus();fallback.select();status.textContent='无法自动访问剪贴板，文本已选中，请按 Ctrl+C（Mac：⌘C）复制。';}finally{button.disabled=false;}
  }
  filter();

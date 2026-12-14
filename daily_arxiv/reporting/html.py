@@ -282,6 +282,23 @@ def generate_mobile_html_report(translated_hits, target_date_str, save_dir, meta
         }
         en, zh, en_ids, zh_ids = align_sentences(paper.get("abstract", ""), paper.get("zh_abstract") or "暂无中文摘要")
         key = bookmark_key(paper)
+        reading_actions = f'<a href="{escape(url, quote=True)}" target="_blank" rel="noopener noreferrer">在 {reading_source} 阅读 ↗</a>'
+        if url != '#' and (key.startswith('arxiv:') or reading_source == 'OpenReview'):
+            open_label = '在 OpenReview 阅读' if reading_source == 'OpenReview' else '查看 arXiv 摘要'
+            reading_actions = f"""
+    <div class="paper-actions">
+      <button type="button" data-copy="entry" aria-label="复制论文条目">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="3" width="8" height="4" rx="1.5"/><path d="M8 5H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M8 12h8M8 16h5"/></svg>
+      </button>
+      <button type="button" data-copy="url" data-source="{reading_source}" aria-label="复制 {reading_source} 链接">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.72M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.72-1.72"/></svg>
+      </button>
+      <a href="{escape(url, quote=True)}" target="_blank" rel="noopener noreferrer" aria-label="{open_label}">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5M14 3h7v7M21 3 10 14"/></svg>
+      </a>
+    </div>
+    <span class="copy-status" role="status" hidden></span>
+    <textarea class="copy-fallback" aria-label="论文条目或链接，可手动复制" readonly hidden></textarea>"""
         anchor = 'paper-' + hashlib.sha256(key.encode()).hexdigest()[:16]
         index_rows.append(dict(id=anchor, key=key, title=paper.get('title', ''),
                                authors=paper.get('authors', []), url=url,
@@ -302,7 +319,7 @@ def generate_mobile_html_report(translated_hits, target_date_str, save_dir, meta
     <div class="abstract-toolbar"><select class="paper-mode" aria-label="这篇论文的摘要语言"><option value="both">中英对照</option><option value="en">仅英文</option><option value="zh">仅中文</option></select></div>
     <div class="abstract-columns"><section class="abstract-en" lang="en"><h3>ENGLISH</h3><p>{sentence_markup(en, en_ids)}</p></section><section class="abstract-zh" lang="zh-CN"><h3>中文</h3><p>{sentence_markup(zh, zh_ids)}</p></section></div>
   </details>
-  <footer><span class="result-position" aria-label="当前筛选中的位置">{index}/{len(papers)}</span>{official_link}<a href="{escape(url, quote=True)}" target="_blank" rel="noopener noreferrer">在 {reading_source} 阅读 ↗</a></footer>
+  <footer><span class="result-position" aria-label="当前筛选中的位置">{index}/{len(papers)}</span>{official_link}{reading_actions}</footer>
 </article>''')
     template = TEMPLATE_PATH.read_text(encoding="utf-8")
     direction_options = "".join(

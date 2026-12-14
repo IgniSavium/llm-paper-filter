@@ -308,6 +308,55 @@ class ReaderBrowserTests(unittest.TestCase):
             self.assertIn('第 2 /', self.page.locator('#page-position').inner_text())
         self.assertEqual(self.errors, [])
 
+    def test_conference_paper_actions_after_paging(self):
+        self.context.grant_permissions(['clipboard-read', 'clipboard-write'])
+        self.open()
+        self.page.click('#next-page')
+        actions = self.page.locator('.paper-card[data-title="Paper 050"] .paper-actions')
+        actions.wait_for()
+        url = 'https://openreview.net/forum?id=id50'
+        footer = self.page.locator('.paper-card[data-title="Paper 050"] footer')
+        actions.get_by_role('button', name='复制论文条目').click()
+        footer.get_by_text('已复制论文条目。').wait_for()
+        self.assertEqual(self.page.evaluate('navigator.clipboard.readText()'), f'- [Paper 050](<{url}>) — Author')
+        actions.get_by_role('button', name='复制 OpenReview 链接').click()
+        footer.get_by_text('已复制 OpenReview 链接。').wait_for()
+        self.assertEqual(self.page.evaluate('navigator.clipboard.readText()'), url)
+        link = actions.get_by_role('link', name='在 OpenReview 阅读')
+        self.assertEqual(link.get_attribute('href'), url)
+        self.assertEqual(link.get_attribute('target'), '_blank')
+        self.assertEqual(self.errors, [])
+
+    def test_daily_paper_actions(self):
+        self.context.grant_permissions(['clipboard-read', 'clipboard-write'])
+        self.page.set_viewport_size({'width': 375, 'height': 720})
+        self.open('daily')
+        footer = self.page.locator('.paper-card footer')
+        url = 'https://arxiv.org/abs/2610.00001v2'
+        entry = f'- [Paper 000](<{url}>) — Author'
+        self.assertTrue(footer.evaluate('node => node.scrollWidth <= node.clientWidth'))
+        controls = footer.locator('.paper-actions > *')
+        self.assertEqual(controls.evaluate_all('nodes => new Set(nodes.map(n => n.offsetTop)).size'), 1)
+        for control in controls.all():
+            control.hover()
+            self.assertEqual(control.evaluate("node => getComputedStyle(node, '::after').visibility"), 'visible')
+            self.assertIn(control.get_attribute('aria-label'), control.evaluate("node => getComputedStyle(node, '::after').content"))
+        footer.get_by_role('button', name='复制论文条目').click()
+        footer.get_by_text('已复制论文条目。').wait_for()
+        self.assertEqual(self.page.evaluate('navigator.clipboard.readText()'), entry)
+        footer.get_by_role('button', name='复制 arXiv 链接').click()
+        footer.get_by_text('已复制 arXiv 链接。').wait_for()
+        self.assertEqual(self.page.evaluate('navigator.clipboard.readText()'), url)
+        self.assertEqual(footer.locator('a').get_attribute('href'), url)
+        self.assertEqual(footer.locator('a').get_attribute('target'), '_blank')
+        self.page.evaluate("Object.defineProperty(navigator, 'clipboard', {value: undefined})")
+        footer.get_by_role('button', name='复制论文条目').click()
+        fallback = footer.locator('textarea')
+        fallback.wait_for()
+        self.assertEqual(fallback.input_value(), entry)
+        self.assertTrue(fallback.evaluate('node => node.selectionEnd === node.value.length && !node.selectionStart'))
+        self.assertEqual(self.errors, [])
+
     def test_favorite_actions_source_return_and_removing_last_favorite(self):
         self.open('daily')
         self.assertTrue(self.page.locator('.outline-return').is_hidden())
