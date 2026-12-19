@@ -2,17 +2,17 @@
   {
     "conference": "ICLR",
     "year": 2027,
-    "status": "submitted",
-    "papers": 4702,
-    "url": "openreview/ICLR_2027_submitted/html_reports/report_2027-01-01.html",
+    "status": "accepted",
+    "papers": 1199,
+    "url": "openreview/ICLR_2027/html_reports/report_2027-01-01.html",
     "counts": {
       "MechInterp": {
-        "4": 2117,
-        "5": 1074
+        "4": 495,
+        "5": 298
       },
       "CompGen": {
-        "4": 1467,
-        "5": 198
+        "4": 394,
+        "5": 57
       }
     }
   },
