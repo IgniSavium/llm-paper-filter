@@ -104,7 +104,7 @@ class ReaderBrowserTests(unittest.TestCase):
 
     def test_compact_priority_icons_and_collapsed_author_disclosure(self):
         self.open('five-tier')
-        self.wait_cards(3)
+        self.wait_cards(4)
         card = self.page.locator('.paper-card:not([hidden])').first
         badge = card.locator('.reading-tag')
         self.assertEqual(badge.locator('[data-priority-level]').inner_text(), '1')
@@ -145,12 +145,22 @@ class ReaderBrowserTests(unittest.TestCase):
         for kind in ('five-tier','five-tier-paged'):
             with self.subTest(kind=kind):
                 self.open(kind)
-                self.page.wait_for_function("document.getElementById('visible-count').textContent==='3'")
+                self.page.wait_for_function("document.getElementById('visible-count').textContent==='4'")
                 def counts():
                     return [self.page.locator('#'+key).inner_text() for key in (
                         'visible-count','compgen-five-count','mechinterp-five-count','new-count','update-count',
                         'priority-one-count','priority-two-count','priority-three-count')]
-                self.assertEqual(counts(),['3','2','2','2','1','2','1','0'])
+                self.assertEqual(counts(),['4','3','3','2','2','2','1','0'])
+                self.assertEqual(self.page.locator('#reset-filters').inner_text(),'默认筛选')
+                if kind == 'five-tier-paged':
+                    self.page.click('#next-page')
+                    self.page.wait_for_selector('.paper-card[data-title="Paper 005"]')
+                self.assertEqual(self.page.locator('.paper-card:not([hidden])').evaluate_all(
+                    'cards => cards.map(c => c.dataset.title)'),
+                    ['Paper 002','Paper 005'] if kind == 'five-tier-paged' else
+                    ['Paper 000','Paper 001','Paper 002','Paper 005'])
+                self.page.click('#reset-filters')
+                self.page.wait_for_selector('.paper-card[data-title="Paper 000"]')
                 self.assertEqual(self.page.locator('.reading-chip [data-priority-level]').all_text_contents(),['1','2','3','4','5'])
                 self.assertEqual(self.page.locator('.paper-card:not([hidden])').first.get_attribute('data-title'),'Paper 000')
                 self.page.check('[type=checkbox][data-reading-priority="③"]')
@@ -163,7 +173,8 @@ class ReaderBrowserTests(unittest.TestCase):
                 self.page.locator('.paper-card:not([hidden]) .author-background summary').first.click()
                 self.assertEqual(self.page.locator('.paper-card:not([hidden])').first.locator('.author-fact strong').all_text_contents(),['一作发表','其他作者','学校机构'])
                 self.page.click('#reset-filters')
-                self.page.wait_for_function("document.getElementById('visible-count').textContent==='3'")
+                self.page.wait_for_function("document.getElementById('visible-count').textContent==='4'")
+                self.assertEqual(counts(),['4','3','3','2','2','2','1','0'])
                 self.page.set_viewport_size({'width':390,'height':844})
                 self.assertFalse(self.page.evaluate('document.documentElement.scrollWidth>innerWidth'))
                 self.page.set_viewport_size({'width':1280,'height':900})

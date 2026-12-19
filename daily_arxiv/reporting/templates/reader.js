@@ -239,12 +239,16 @@
   nodes.push(document.createTextNode(expression.slice(start)));
   element.replaceChildren(...nodes);
  }
+ // The daily preset includes a double-five exception that the basic controls
+ // cannot express. A manual selection replaces it until the next reset.
+ let usePreset=true;
  async function filter(resetPage=true, preserveScroll=false) {
   const previousScroll=preserveScroll ? [scrollX, scrollY] : null;
   const version=++renderVersion;
   if (resetPage) currentPage=1;
   const advanced=byId('advanced-filter').checked;
-  const expression=advanced ? byId('category-expression').value.trim() : directionExpression();
+  const expression=advanced ? byId('category-expression').value.trim()
+    : usePreset ? byId('category-expression').defaultValue : directionExpression();
   if (!advanced) byId('category-expression').value=expression;
   const markedOnly=byId('marked-only').checked;
   let predicate, error='';
@@ -326,10 +330,11 @@
   saveBookmarks(); refreshBookmarks();
  });
  byId('marked-only').addEventListener('change',()=>filter());
- for (const input of document.querySelectorAll('[data-direction-mode],[data-direction-score],[data-reading-priority][type=checkbox]')) input.addEventListener('change',()=>filter());
- byId('category-logic').addEventListener('change',()=>filter()); byId('category-expression').addEventListener('input',()=>filter());
+ byId('basic-filters').addEventListener('change',()=>{usePreset=false;filter();});
+ byId('category-expression').addEventListener('input',()=>filter());
  byId('advanced-filter').addEventListener('change',()=>{const advanced=byId('advanced-filter').checked;byId('basic-filters').disabled=advanced;byId('expression-panel').hidden=!advanced;filter();});
  byId('reset-filters').addEventListener('click',()=>{
+  usePreset=true;
   for (const input of document.querySelectorAll('[data-direction-mode]')) input.value=['MechInterp','CompGen'].includes(input.dataset.directionMode)?'include':'ignore';
   for (const input of document.querySelectorAll('[data-direction-score]')) input.value='5';
   for (const input of document.querySelectorAll('[data-reading-priority][type=checkbox]')) input.checked=input.defaultChecked;

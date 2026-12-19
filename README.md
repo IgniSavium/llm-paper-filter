@@ -52,8 +52,10 @@ is shown explicitly and receives no positive ranking bonus. The model supplies
 evidence; code derives publication levels and reading priorities.
 The five tiers are **① substantial record, ② established record, ③ influential
 coauthors, ④ influential institution only, ⑤ no verified qualifying background**.
-The default filter is
-`(MechInterp=5 OR CompGen=5) AND (优先级=① OR 优先级=②)`.
+Daily reports with author reviews default to
+`((MechInterp=5 OR CompGen=5) AND (优先级=① OR 优先级=②)) OR (MechInterp=5 AND CompGen=5)`.
+Papers scoring 5 in both directions appear once, with tiers ①② first.
+Changing a basic filter replaces the preset. Click **默认筛选** to restore it.
 Within tiers ①②, influential coauthors take precedence, then institutions.
 The result counters show the full filtered set across pages: total, MechInterp=5,
 CompGen=5, new papers, version updates, and tiers ① / ② / ③.
@@ -62,9 +64,16 @@ Author research is cached independently. Unavailable searches retry before a dat
 is marked complete. Existing completed dates retain their original analysis;
 historical daily exports retain their original four-direction scores, filters,
 and archive counts. Published historical pages stay intact until their saved
-results change; new reader styling applies to new daily reports. The homepage keeps Reasoning / Systems in a collapsed
+results or conference tags change. The homepage keeps Reasoning / Systems in a collapsed
 section for paused research interests.
 Conference scoring remains unchanged.
+
+Daily cards link to the OpenReview forum for a unique match in local accepted
+main-track snapshots under `openreview/paper_info/`, including papers outside
+the filtered conference lists. Matching requires the same normalized title
+and at least two shared author names (or identical single-author lists).
+Changed titles and ambiguous matches may go untagged. The reader works without
+snapshots and never fetches conference data during daily generation.
 
 To review the new interface without inference or publishing:
 

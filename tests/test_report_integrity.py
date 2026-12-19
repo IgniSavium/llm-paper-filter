@@ -16,6 +16,7 @@ from daily_arxiv.filtering import codex
 from daily_arxiv.filtering.pipeline import save_reports, write_json
 from daily_arxiv.reporting.artifacts import load_completed_report, manifest_path
 from daily_arxiv.reporting.site import export_site, publish_site
+from daily_arxiv.reporting.venues import conference_tags
 from daily_arxiv.filtering.prompts import normalize_evaluation, SYSTEM_PROMPT, CATEGORIES
 from test_author_review import five_analysis as analysis
 
@@ -137,6 +138,40 @@ class IntegrityTests(unittest.TestCase):
         path.write_text('tampered')
         export_site(self.model, site, first_date=DAY, through_date=DAY)
         self.assertIn('Changed history', path.read_text())
+
+    def test_daily_tags_follow_only_unambiguous_accepted_snapshot_matches(self):
+        row = dict(paper('Inside the Loop'), authors=['Jane Doe, Alan Smith'])
+        record = dict(title='INSIDE: THE LOOP!', authors=['Alan Smith', 'Jane Doe'],
+                      venueid='ICLR.cc/2025/Conference', venue='ICLR 2025 Poster',
+                      status='ICLR 2025 Accepted', openreview_id='Forum1')
+        metadata = dict(source='openreview', paper_status='accepted', track='main',
+                        conference='ICLR', conference_year=2025)
+        path = self.root / 'openreview/paper_info/ICLR_2025/papers_2025-01-01.json'
+        path.parent.mkdir(parents=True)
+        site = self.root / 'site'
+        def render():
+            export_site(self.model, site, first_date=DAY, through_date=DAY)
+            return (site / f'reports/report_{DAY}.html').read_text()
+
+        with patch('daily_arxiv.reporting.venues.PROJECT_DIR', self.root):
+            self.save(row)
+            self.assertNotIn('conference-tag', render())
+            path.write_text(json.dumps(dict(metadata=metadata, papers=[record])))
+            html = render()
+            self.assertIn('class="tag conference-tag" href="https://openreview.net/forum?id=Forum1"', html)
+            self.assertIn('>ICLR 2025</a>', html)
+            self.assertFalse(conference_tags([dict(row, authors=['Jane Doe', 'Another Author'])]))
+            self.assertFalse(conference_tags([dict(row, title='Inside a different loop')]))
+            for meta, records in [
+                (metadata, [record, dict(record, openreview_id='Forum2')]),
+                (metadata, [dict(record, venue='Submitted to ICLR 2025')]),
+                (metadata, [dict(record, openreview_id='bad"id')]),
+                (dict(metadata, paper_status='submitted'), [record]),
+                (dict(metadata, track='workshop'), [record]),
+            ]:
+                path.write_text(json.dumps(dict(metadata=meta, papers=records)))
+                self.assertFalse(conference_tags([row]))
+            self.assertNotIn('conference-tag', render())
 
     def test_four_point_only_date_removes_previously_published_page(self):
         self.save(paper(score=4))

@@ -14,6 +14,7 @@ import shutil
 
 from daily_arxiv.filtering.prompts import CATEGORIES, PROMPT_SHA256, category_labels, DEFAULT_FILTER_EXPRESSION, report_categories
 from daily_arxiv.math_text import MATH_PATTERN, normalize_math_source
+from daily_arxiv.reporting.venues import conference_tags
 
 
 def bookmark_key(paper):
@@ -224,7 +225,7 @@ def author_markup(analysis):
 
 
 def generate_mobile_html_report(translated_hits, target_date_str, save_dir, metadata=None, *,
-                                page_size=None, asset_dir=None):
+                                page_size=None, asset_dir=None, venue_tags=None):
     conference_report = (metadata or {}).get('source') == 'openreview'
     categories = CATEGORIES if conference_report else report_categories(translated_hits, metadata)
     threshold = 4 if conference_report else (metadata or {}).get('threshold_used', 4)
@@ -235,6 +236,9 @@ def generate_mobile_html_report(translated_hits, target_date_str, save_dir, meta
     from daily_arxiv.filtering.authors import PRIORITIES, PRIORITY_DESCRIPTIONS
     display_priorities = PRIORITIES
     if not conference_report:
+        if venue_tags is None:
+            venue_tags = conference_tags(papers)
+
         def author_order(paper):
             a = paper['eval'].get('author_analysis', {})
             rank = display_priorities.index(a.get('priority')) if a.get('priority') in display_priorities else len(display_priorities)
@@ -264,6 +268,10 @@ def generate_mobile_html_report(translated_hits, target_date_str, save_dir, meta
         score_caption = "/5"
         status = paper.get("status", "Update")
         url = paper.get("url", "")
+        if not conference_report and url in venue_tags:
+            label, forum = venue_tags[url]
+            badges += (f'<a class="tag conference-tag" href="https://openreview.net/forum?id={escape(forum)}" '
+                       f'target="_blank" rel="noopener noreferrer" title="查看主会录用记录">{escape(label)}</a>')
         reading_source = 'OpenReview' if urlparse(url).hostname == 'openreview.net' else 'arXiv'
         if not url.startswith(("https://", "http://")):
             url = "#"
@@ -348,7 +356,9 @@ def generate_mobile_html_report(translated_hits, target_date_str, save_dir, meta
             + (' checked' if label in display_priorities[:2] else '') + f'><span aria-hidden="true">{priority_marker(label)}</span></label>'
             for label in (*display_priorities, '未分析') if label != '未分析' or any(
                 not p['eval'].get('author_analysis') for p in papers)) + '</div></div>'
-        default_expression = f'({DEFAULT_FILTER_EXPRESSION}) AND (优先级=① OR 优先级=②)'
+        default_expression = (f'(({DEFAULT_FILTER_EXPRESSION}) AND (优先级=① OR 优先级=②))'
+                              ' OR (MechInterp=5 AND CompGen=5)')
+    template = template.replace('{{RESET_LABEL}}', '默认筛选' if has_author_analysis else '重置筛选')
     template = template.replace('{{AUTHOR_FILTERS}}', author_controls)
     template = template.replace('方向与分数筛选', '筛选条件')
     template = template.replace('(MechInterp=5 OR CompGen=4) AND NOT Systems=5',

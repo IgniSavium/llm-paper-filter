@@ -76,7 +76,7 @@ try { document.documentElement.dataset.theme = localStorage.getItem('arxiv-reade
 </details>
 <div class="control"><span class="control-label">所有摘要</span><div class="segmented" role="group" aria-label="所有论文的摘要语言"><button type="button" data-mode="both" aria-pressed="true">中英对照</button><button type="button" data-mode="en" aria-pressed="false">仅英文</button><button type="button" data-mode="zh" aria-pressed="false">仅中文</button></div></div>
 <label class="marked-control"><input type="checkbox" id="marked-only">仅看已收藏 <span id="marked-count">0</span></label><button id="backup-bookmarks" type="button">备份收藏</button><button id="restore-bookmarks" type="button">恢复收藏</button><input id="bookmark-file" type="file" accept="application/json,.json" hidden><span id="bookmark-status" class="bookmark-status" hidden role="status"></span>
-<button id="expand-all" class="expand-button" type="button" aria-expanded="false" aria-controls="papers">展开全部摘要</button><button id="reset-filters" class="reset-button" type="button">重置筛选</button>
+<button id="expand-all" class="expand-button" type="button" aria-expanded="false" aria-controls="papers">展开全部摘要</button><button id="reset-filters" class="reset-button" type="button">{{RESET_LABEL}}</button>
 </nav>
 <section class="stats" aria-label="当前筛选结果统计" aria-live="polite">
 <div class="stat-group stat-total">

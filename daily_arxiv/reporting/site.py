@@ -19,6 +19,7 @@ from daily_arxiv.filtering.prompts import (
 from daily_arxiv.filtering.authors import AUTHOR_PROMPT, PRIORITIES
 from daily_arxiv.reporting.artifacts import load_completed_report
 from daily_arxiv.reporting.html import generate_mobile_html_report
+from daily_arxiv.reporting.venues import conference_tags
 
 FIRST_DATE = '2026-10-08'
 DAILY_PUBLICATION_THRESHOLD = 5
@@ -65,7 +66,11 @@ def export_site(model_dir, destination, first_date=FIRST_DATE, through_date=None
         priority_summary = ({'priority_counts': priority_counts,
                              'priority_unanalyzed': sum(tier not in PRIORITIES for tier in priorities)}
                             if any(priority_counts.values()) else {})
-        generation = report_generation_digest(complete) if categories == LEGACY_CATEGORIES else None
+        venue_tags = conference_tags(published) if published else {}
+        generation = None
+        if categories == LEGACY_CATEGORIES:
+            # Preserve historical HTML unless the day's papers or their tags changed.
+            generation = report_generation_digest(dict(complete, venue_tags=venue_tags) if venue_tags else complete)
         existing = previous.get(day, {})
         existing_path = reports / f'report_{day}.html'
         if (generation and existing.get('report_generation_sha256') == generation
@@ -93,7 +98,8 @@ def export_site(model_dir, destination, first_date=FIRST_DATE, through_date=None
                         total_hits=len(published),
                         new_papers=sum(paper.get('status') == 'v1 (New)' for paper in published))
         metadata['version_updates'] = len(published) - metadata['new_papers']
-        source = Path(generate_mobile_html_report(published, day, destination, metadata=metadata))
+        source = Path(generate_mobile_html_report(published, day, destination, metadata=metadata,
+                                                  venue_tags=venue_tags))
         content = source.read_text(encoding='utf-8')
         nav = '<nav style="padding:12px 24px"><a href="../index.html">← 日期归档</a></nav>'
         content = re.sub(r'(<body\b[^>]*>)', lambda m: m[1] + nav, content, count=1, flags=re.I)
