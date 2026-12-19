@@ -1,5 +1,22 @@
 [
   {
+    "date": "2026-12-17",
+    "url": "reports/report_2026-12-17.html",
+    "papers": 10,
+    "score_5_counts": {
+      "MechInterp": 7,
+      "CompGen": 3
+    },
+    "priority_counts": {
+      "①": 1,
+      "②": 2,
+      "③": 3,
+      "④": 3,
+      "⑤": 1
+    },
+    "priority_unanalyzed": 0
+  },
+  {
     "date": "2026-12-16",
     "url": "reports/report_2026-12-16.html",
     "papers": 11,
