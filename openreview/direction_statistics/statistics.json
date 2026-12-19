@@ -215,7 +215,7 @@
       "year": 2027
     }
   ],
-  "generated_at": "2026-12-19T21:24:03+08:00",
+  "generated_at": "2026-12-19T22:42:57+08:00",
   "denominator": "All scored papers in the same conference/year/status",
   "score": 5,
   "metrics": {
@@ -618,39 +618,39 @@
       "conference": "NeurIPS",
       "year": 2026,
       "status": "accepted",
-      "total": 5348,
+      "total": 7896,
       "counts": {
-        "mech": 155,
-        "comp": 22,
-        "either": 175,
+        "mech": 219,
+        "comp": 36,
+        "either": 253,
         "both": 2
       },
       "rates": {
-        "mech": 2.8982797307404637,
-        "comp": 0.4113687359760658,
-        "either": 3.2722513089005236,
-        "both": 0.037397157816005985
+        "mech": 2.7735562310030395,
+        "comp": 0.4559270516717325,
+        "either": 3.204154002026342,
+        "both": 0.025329280648429587
       },
-      "fetched_at": "2026-10-31T09:43:48.060987+00:00",
+      "fetched_at": "2026-11-26T02:10:52.730885+00:00",
       "source": "https://openreview.net/group?id=NeurIPS.cc/2026/Conference",
-      "paper_info_sha256": "5581343f84c7ba810c126d1b9a66fa15ee6ecef7c6f432f9ac341e2f3e103919",
+      "paper_info_sha256": "d94fd986113b16e849b93c02d64a5ae27904fedaccfb030724c84ecab3f7f11d",
       "filter_prompt_sha256": "8748f3e46ec2d7ab76a499749b3e395326a073afd9bcefdaf3a9305807a6a6a6",
       "change": {
         "mech": {
-          "count": 64,
-          "percentage_points": 1.1767511647170055
+          "count": 128,
+          "percentage_points": 1.0520276649795812
         },
         "comp": {
-          "count": -4,
-          "percentage_points": -0.08049656860206506
+          "count": 10,
+          "percentage_points": -0.035938252906398405
         },
         "either": {
-          "count": 59,
-          "percentage_points": 1.0777753346288623
+          "count": 137,
+          "percentage_points": 1.0096780277546809
         },
         "both": {
           "count": 1,
-          "percentage_points": 0.018479261486077873
+          "percentage_points": 0.006411384318501474
         }
       }
     },

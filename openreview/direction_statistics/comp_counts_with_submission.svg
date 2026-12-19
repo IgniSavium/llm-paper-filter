@@ -218,7 +218,7 @@ z
     <path d="M 118.922637 236.805642
 L 279.973187 220.700856
 L 441.023736 180.438892
-L 602.074286 196.543678
+L 602.074286 140.176927
 " clip-path="url(#p9554a88388)" style="fill: none; stroke: #226b54; stroke-width: 2.4; stroke-linecap: square"/>
     <defs>
      <path id="m252a21de41" d="M 0 3
@@ -237,7 +237,7 @@ z
      <use xlink:href="#m252a21de41" x="118.922637" y="236.805642" style="fill: #226b54; stroke: #226b54"/>
      <use xlink:href="#m252a21de41" x="279.973187" y="220.700856" style="fill: #226b54; stroke: #226b54"/>
      <use xlink:href="#m252a21de41" x="441.023736" y="180.438892" style="fill: #226b54; stroke: #226b54"/>
-     <use xlink:href="#m252a21de41" x="602.074286" y="196.543678" style="fill: #226b54; stroke: #226b54"/>
+     <use xlink:href="#m252a21de41" x="602.074286" y="140.176927" style="fill: #226b54; stroke: #226b54"/>
     </g>
    </g>
    <g id="patch_3">
@@ -301,10 +301,10 @@ Q 433.430195 198.730379 435.603696 196.95206
     <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #527eac" x="602.074286" y="112.857713" transform="rotate(-0 602.074286 112.857713)">39</text>
    </g>
    <g id="text_21">
-    <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #b17a46" x="602.074286" y="173.25066" transform="rotate(-0 602.074286 173.25066)">24</text>
+    <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #226b54" x="602.074286" y="160.936302" transform="rotate(-0 602.074286 160.936302)">36</text>
    </g>
    <g id="text_22">
-    <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #226b54" x="602.074286" y="217.303053" transform="rotate(-0 602.074286 217.303053)">22</text>
+    <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #b17a46" x="602.074286" y="209.25066" transform="rotate(-0 602.074286 209.25066)">24</text>
    </g>
    <g id="text_23">
     <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #b17a46" x="763.124835" y="76.386176" transform="rotate(-0 763.124835 76.386176)">57</text>
