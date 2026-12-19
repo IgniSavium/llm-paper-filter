@@ -14,7 +14,8 @@
         "4": 394,
         "5": 57
       }
-    }
+    },
+    "score_5_total": 347
   },
   {
     "conference": "NeurIPS",
@@ -31,7 +32,8 @@
         "4": 266,
         "5": 36
       }
-    }
+    },
+    "score_5_total": 253
   },
   {
     "conference": "ICML",
@@ -48,7 +50,8 @@
         "4": 161,
         "5": 39
       }
-    }
+    },
+    "score_5_total": 172
   },
   {
     "conference": "ICLR",
@@ -65,7 +68,8 @@
         "4": 150,
         "5": 24
       }
-    }
+    },
+    "score_5_total": 136
   },
   {
     "conference": "NeurIPS",
@@ -82,7 +86,8 @@
         "4": 106,
         "5": 26
       }
-    }
+    },
+    "score_5_total": 116
   },
   {
     "conference": "ICML",
@@ -99,7 +104,8 @@
         "4": 61,
         "5": 15
       }
-    }
+    },
+    "score_5_total": 71
   },
   {
     "conference": "ICLR",
@@ -116,7 +122,8 @@
         "4": 96,
         "5": 23
       }
-    }
+    },
+    "score_5_total": 88
   },
   {
     "conference": "NeurIPS",
@@ -133,7 +140,8 @@
         "4": 86,
         "5": 16
       }
-    }
+    },
+    "score_5_total": 59
   },
   {
     "conference": "ICML",
@@ -150,7 +158,8 @@
         "4": 47,
         "5": 10
       }
-    }
+    },
+    "score_5_total": 35
   },
   {
     "conference": "ICLR",
@@ -167,7 +176,8 @@
         "4": 61,
         "5": 24
       }
-    }
+    },
+    "score_5_total": 51
   },
   {
     "conference": "NeurIPS",
@@ -184,7 +194,8 @@
         "4": 89,
         "5": 12
       }
-    }
+    },
+    "score_5_total": 31
   },
   {
     "conference": "ICML",
@@ -201,7 +212,8 @@
         "4": 45,
         "5": 6
       }
-    }
+    },
+    "score_5_total": 15
   },
   {
     "conference": "ICLR",
@@ -218,6 +230,7 @@
         "4": 51,
         "5": 17
       }
-    }
+    },
+    "score_5_total": 24
   }
 ]
