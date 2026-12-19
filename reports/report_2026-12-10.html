@@ -90,18 +90,18 @@ try { document.documentElement.dataset.theme = localStorage.getItem('arxiv-reade
 
 
 <nav class="controls" aria-label="阅读与筛选设置">
-<details class="category-controls" id="category-controls" open><summary>筛选条件 <span id="category-summary">(MechInterp=5 OR CompGen=5) AND (优先级=① OR 优先级=②)</span></summary>
+<details class="category-controls" id="category-controls" open><summary>筛选条件 <span id="category-summary">((MechInterp=5 OR CompGen=5) AND (优先级=① OR 优先级=②)) OR (MechInterp=5 AND CompGen=5)</span></summary>
 <fieldset class="basic-filters" id="basic-filters">
 <div class="filter-row"><label for="category-logic">方向组合</label><select id="category-logic"><option value="or" selected>OR · 任一满足</option><option value="and">AND · 全部满足</option></select></div>
 <div class="direction-filters"><div class="direction-row"><label class="direction-name" for="MechInterp-mode">MechInterp</label><select id="MechInterp-mode" data-direction-mode="MechInterp" aria-label="MechInterp 匹配方式"><option value="ignore">不限</option><option value="include" selected>匹配</option><option value="exclude">NOT · 排除</option></select><select id="MechInterp-score" data-direction-score="MechInterp" aria-label="MechInterp 分数"><option value="4">4 分</option><option value="5" selected>5 分</option><option value="4,5">4 和 5 分</option></select></div><div class="direction-row"><label class="direction-name" for="CompGen-mode">CompGen</label><select id="CompGen-mode" data-direction-mode="CompGen" aria-label="CompGen 匹配方式"><option value="ignore">不限</option><option value="include" selected>匹配</option><option value="exclude">NOT · 排除</option></select><select id="CompGen-score" data-direction-score="CompGen" aria-label="CompGen 分数"><option value="4">4 分</option><option value="5" selected>5 分</option><option value="4,5">4 和 5 分</option></select></div><div class="direction-row reading-filters"><span class="direction-name">阅读优先级</span><div class="priority-options"><label class="filter-chip reading-chip" title="① · 一作积累深厚：至少3篇主要作者顶会／顶刊正式成果"><input type="checkbox" aria-label="①" data-reading-priority="①" checked><span aria-hidden="true"><span class="priority-level" data-priority-level="1">1</span></span></label><label class="filter-chip reading-chip" title="② · 一作已达标：1–2篇主要作者顶会／顶刊正式成果"><input type="checkbox" aria-label="②" data-reading-priority="②" checked><span aria-hidden="true"><span class="priority-level" data-priority-level="2">2</span></span></label><label class="filter-chip reading-chip" title="③ · 一作未达标；其他作者有影响力"><input type="checkbox" aria-label="③" data-reading-priority="③"><span aria-hidden="true"><span class="priority-level" data-priority-level="3">3</span></span></label><label class="filter-chip reading-chip" title="④ · 一作未达标；未确认其他作者有影响力；学校机构有影响力"><input type="checkbox" aria-label="④" data-reading-priority="④"><span aria-hidden="true"><span class="priority-level" data-priority-level="4">4</span></span></label><label class="filter-chip reading-chip" title="⑤ · 一作未达标；其他作者和学校机构均未确认达标"><input type="checkbox" aria-label="⑤" data-reading-priority="⑤"><span aria-hidden="true"><span class="priority-level" data-priority-level="5">5</span></span></label></div></div></div>
 <p class="filter-expression">每个方向独立选择分数；NOT 排除该方向达到所选分数的论文。</p>
 </fieldset>
-<div class="advanced-row"><label><input type="checkbox" id="advanced-filter"> 自定义表达式</label><div class="advanced-expression" id="expression-panel" hidden><input id="category-expression" aria-label="方向逻辑表达式" maxlength="512" value="(MechInterp=5 OR CompGen=5) AND (优先级=① OR 优先级=②)" placeholder="(MechInterp=5 OR CompGen=5) AND 优先级=①"><span id="expression-error" class="expression-error" role="alert" hidden></span></div></div>
-<p class="filter-expression" id="filter-expression">(MechInterp=5 OR CompGen=5) AND (优先级=① OR 优先级=②)</p>
+<div class="advanced-row"><label><input type="checkbox" id="advanced-filter"> 自定义表达式</label><div class="advanced-expression" id="expression-panel" hidden><input id="category-expression" aria-label="方向逻辑表达式" maxlength="512" value="((MechInterp=5 OR CompGen=5) AND (优先级=① OR 优先级=②)) OR (MechInterp=5 AND CompGen=5)" placeholder="(MechInterp=5 OR CompGen=5) AND 优先级=①"><span id="expression-error" class="expression-error" role="alert" hidden></span></div></div>
+<p class="filter-expression" id="filter-expression">((MechInterp=5 OR CompGen=5) AND (优先级=① OR 优先级=②)) OR (MechInterp=5 AND CompGen=5)</p>
 </details>
 <div class="control"><span class="control-label">所有摘要</span><div class="segmented" role="group" aria-label="所有论文的摘要语言"><button type="button" data-mode="both" aria-pressed="true">中英对照</button><button type="button" data-mode="en" aria-pressed="false">仅英文</button><button type="button" data-mode="zh" aria-pressed="false">仅中文</button></div></div>
 <label class="marked-control"><input type="checkbox" id="marked-only">仅看已收藏 <span id="marked-count">0</span></label><button id="backup-bookmarks" type="button">备份收藏</button><button id="restore-bookmarks" type="button">恢复收藏</button><input id="bookmark-file" type="file" accept="application/json,.json" hidden><span id="bookmark-status" class="bookmark-status" hidden role="status"></span>
-<button id="expand-all" class="expand-button" type="button" aria-expanded="false" aria-controls="papers">展开全部摘要</button><button id="reset-filters" class="reset-button" type="button">重置筛选</button>
+<button id="expand-all" class="expand-button" type="button" aria-expanded="false" aria-controls="papers">展开全部摘要</button><button id="reset-filters" class="reset-button" type="button">默认筛选</button>
 </nav>
 <section class="stats" aria-label="当前筛选结果统计" aria-live="polite">
 <div class="stat-group stat-total">
@@ -657,12 +657,16 @@ try { document.documentElement.dataset.theme = localStorage.getItem('arxiv-reade
   nodes.push(document.createTextNode(expression.slice(start)));
   element.replaceChildren(...nodes);
  }
+ // The daily preset includes a double-five exception that the basic controls
+ // cannot express. A manual selection replaces it until the next reset.
+ let usePreset=true;
  async function filter(resetPage=true, preserveScroll=false) {
   const previousScroll=preserveScroll ? [scrollX, scrollY] : null;
   const version=++renderVersion;
   if (resetPage) currentPage=1;
   const advanced=byId('advanced-filter').checked;
-  const expression=advanced ? byId('category-expression').value.trim() : directionExpression();
+  const expression=advanced ? byId('category-expression').value.trim()
+    : usePreset ? byId('category-expression').defaultValue : directionExpression();
   if (!advanced) byId('category-expression').value=expression;
   const markedOnly=byId('marked-only').checked;
   let predicate, error='';
@@ -744,10 +748,11 @@ try { document.documentElement.dataset.theme = localStorage.getItem('arxiv-reade
   saveBookmarks(); refreshBookmarks();
  });
  byId('marked-only').addEventListener('change',()=>filter());
- for (const input of document.querySelectorAll('[data-direction-mode],[data-direction-score],[data-reading-priority][type=checkbox]')) input.addEventListener('change',()=>filter());
- byId('category-logic').addEventListener('change',()=>filter()); byId('category-expression').addEventListener('input',()=>filter());
+ byId('basic-filters').addEventListener('change',()=>{usePreset=false;filter();});
+ byId('category-expression').addEventListener('input',()=>filter());
  byId('advanced-filter').addEventListener('change',()=>{const advanced=byId('advanced-filter').checked;byId('basic-filters').disabled=advanced;byId('expression-panel').hidden=!advanced;filter();});
  byId('reset-filters').addEventListener('click',()=>{
+  usePreset=true;
   for (const input of document.querySelectorAll('[data-direction-mode]')) input.value=['MechInterp','CompGen'].includes(input.dataset.directionMode)?'include':'ignore';
   for (const input of document.querySelectorAll('[data-direction-score]')) input.value='5';
   for (const input of document.querySelectorAll('[data-reading-priority][type=checkbox]')) input.checked=input.defaultChecked;
