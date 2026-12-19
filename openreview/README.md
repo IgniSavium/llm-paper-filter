@@ -20,10 +20,23 @@ While OpenReview still labels decided papers as submissions, run
 by the program chairs to active main-track forums. Only an exact `Accept` is
 included. Duplicate, missing or unverifiable decisions stop the export.
 
-The new `ICLR_2027` report retains the scored submission text and translations.
-Changed English titles and abstracts appear separately. Regenerate statistics
-and conference readers as usual. Both prefer the accepted report, and the
-old submission page redirects to it. The original local snapshot stays intact.
+The accepted report uses the latest public titles, abstracts and author lists
+from that fetch. It retains the original MechInterp and CompGen scores and
+recommendation reasons. The two directions determine which papers qualify for
+the reader. The submission snapshot stays intact, including legacy scores.
+
+The first refresh requires a logged-in Codex CLI if any reader text changed.
+The shared translation pipeline validates and caches new translations in the
+accepted run. Identical titles and abstracts retain their translations. Set
+`--workers N` to control translation concurrency. Rebuild statistics and
+conference readers after the refresh. The submission page redirects to the
+accepted reader.
+
+## Local paper explanations and author biographies
+
+[Local reading guide](../docs/local-reading.md) covers the two Markdown
+prompts, PDF layout, parallel execution and resuming interrupted jobs. The
+Pages exporter only reads conference reports and statistics.
 
 ## Screen submissions before acceptance
 
