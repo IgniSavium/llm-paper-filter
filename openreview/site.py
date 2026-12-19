@@ -57,6 +57,8 @@ def export_openreview(source, destination):
         content = re.sub(r'(<body\b[^>]*>)', lambda m: m[1] + nav, content, count=1, flags=re.I)
         report.write_text(content, encoding='utf-8')
         rows.append(dict(conference=conference, year=year, status=status, papers=len(papers),
+                         score_5_total=sum(any(p['eval']['scores'][c] == 5 for c in CATEGORIES)
+                                           for p in papers),
                          url=report.relative_to(destination).as_posix(),
                          counts={c: {str(score): sum(p['eval']['scores'][c] == score for p in papers)
                                      for score in (4, 5)} for c in CATEGORIES}))
@@ -82,11 +84,11 @@ def write_archive(rows, output, statistics):
         items = []
         for row in (r for r in rows if r['year'] == year):
             label = '在审投稿 · 尚未录用' if row['status'] == 'submitted' else '已录用'
-            counts = ''.join(f'<span class="score-count">{c} · {score} 分<b>{row["counts"][c][str(score)]} 篇</b></span>'
-                             for c in CATEGORIES for score in (4, 5))
+            counts = ''.join(f'<span class="score-count">{c} · 5 分<b>{row["counts"][c]["5"]} 篇</b></span>'
+                             for c in CATEGORIES)
             items.append(f'<li><div class="archive-heading"><a href="{escape(row["url"], quote=True)}">'
                          f'{row["conference"]} {year} · {label} ↗</a>'
-                         f'<span class="paper-count">{row["papers"]} 篇候选论文</span></div>'
+                         f'<span class="paper-count">{row["score_5_total"]} 篇 5 分论文</span></div>'
                          f'<div class="score-counts">{counts}</div></li>')
         groups.append(f'<details class="archive-month" open><summary>{year} 年 · 顶会论文</summary>'
                       f'<ul class="archive">{"".join(items)}</ul></details>')

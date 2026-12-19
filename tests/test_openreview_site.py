@@ -43,6 +43,20 @@ class ConferenceSiteTests(unittest.TestCase):
                                           paper_status=status))
         return folder
 
+    def test_archive_only_shows_fives_and_counts_double_fives_once(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.corpus(root, 'ICLR_2027', [(5, 5, 1, 1), (5, 4, 1, 1), (4, 4, 5, 1)])
+            self.corpus(root, 'ICLR_2026', [(4, 4, 5, 5)])
+            section = export_openreview(root, root / 'site')
+            self.assertNotIn('· 4 分', section)
+            self.assertNotIn('篇候选论文', section)
+            self.assertIn('2 篇 5 分论文', section)
+            self.assertIn('0 篇 5 分论文', section)
+            self.assertIn('MechInterp · 5 分<b>2 篇</b>', section)
+            self.assertIn('CompGen · 5 分<b>1 篇</b>', section)
+            self.assertEqual(section.count('class="score-count"'), 4)
+
     def test_two_direction_pool_scores_navigation_and_cleanup(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
