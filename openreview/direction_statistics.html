@@ -35,7 +35,7 @@ function update(){
   c.hidden=!((isLower?c.dataset.metric===lower:(c.dataset.metric===metric&&c.dataset.kind===kind))&&c.dataset.submission===String(byId('include-submission').checked));
  });
  document.querySelectorAll('[data-lower]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.lower===lower)));
- byId('lower-title').textContent=lower==='total'?'会议录用数 / 在审投稿数':'会议录用率';
+ byId('lower-title').textContent=lower==='total'?(submission && byId('include-submission').checked?'会议录用数 / 在审投稿数':'会议录用数'):'会议录用率';
  byId('direction-title').textContent='5 分文献'+(kind==='rates'?'占比':'篇数');
 }
 function updateTheme(){const dark=document.documentElement.dataset.theme==='dark';byId('theme-toggle').textContent=dark?'☀ 浅色模式':'☾ 深色模式';byId('theme-toggle').setAttribute('aria-pressed',String(dark))}
@@ -52,6 +52,10 @@ for (const row of data.acceptance_statistics) {
  byId('rate-sources').append(link);
 }
 const submission = data.rows.find(row => row.conference === 'ICLR' && row.year === 2027 && row.status === 'submitted');
+if (!submission) {
+ byId('include-submission').checked = false;
+ byId('include-submission').closest('label').hidden = true;
+}
 if (submission?.fetched_at) {
  const date = new Intl.DateTimeFormat('zh-CN', {dateStyle:'long', timeZone:'America/New_York'}).format(new Date(submission.fetched_at));
  byId('submission-note').textContent = 'ICLR 2027 显示 ' + date + '（美东时间）的公开在审投稿快照。';

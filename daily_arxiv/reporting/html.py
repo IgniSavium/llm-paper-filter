@@ -267,6 +267,13 @@ def generate_mobile_html_report(translated_hits, target_date_str, save_dir, meta
             badges += reading_icon(priority, f'reading-icon reading-tag reading-{rank}')
         score_caption = "/5"
         status = paper.get("status", "Update")
+        revision = ''
+        if conference_report and paper.get('revision'):
+            current = paper['revision']
+            status += ' · 标题或摘要已修订'
+            revision = ('<details class="revision-text"><summary>核对 OpenReview 修订版英文原文</summary>'
+                        f'<p lang="en"><strong>{escape(current["title"])}</strong></p>'
+                        f'<p lang="en">{escape(current["abstract"])}</p></details>')
         url = paper.get("url", "")
         if not conference_report and url in venue_tags:
             label, forum = venue_tags[url]
@@ -327,7 +334,7 @@ def generate_mobile_html_report(translated_hits, target_date_str, save_dir, meta
     <div class="abstract-toolbar"><select class="paper-mode" aria-label="这篇论文的摘要语言"><option value="both">中英对照</option><option value="en">仅英文</option><option value="zh">仅中文</option></select></div>
     <div class="abstract-columns"><section class="abstract-en" lang="en"><h3>ENGLISH</h3><p>{sentence_markup(en, en_ids)}</p></section><section class="abstract-zh" lang="zh-CN"><h3>中文</h3><p>{sentence_markup(zh, zh_ids)}</p></section></div>
   </details>
-  <footer><span class="result-position" aria-label="当前筛选中的位置">{index}/{len(papers)}</span>{official_link}{reading_actions}</footer>
+  {revision}<footer><span class="result-position" aria-label="当前筛选中的位置">{index}/{len(papers)}</span>{official_link}{reading_actions}</footer>
 </article>''')
     template = TEMPLATE_PATH.read_text(encoding="utf-8")
     direction_options = "".join(
@@ -345,6 +352,16 @@ def generate_mobile_html_report(translated_hits, target_date_str, save_dir, meta
         display_label = f"{metadata['conference']} {metadata['conference_year']}"
         if metadata.get('paper_status') == 'submitted':
             display_label += ' · 在审投稿'
+        elif metadata.get('discovery_method') == 'openreview_decisions':
+            display_label += ' · 已录用'
+        template = template.replace('</head>', '''<style>
+.stat-status,.stat-priorities{display:none}
+.stats,.direction-filters{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:760px){.stats,.direction-filters{grid-template-columns:1fr}}
+.revision-text{margin:14px 0;padding:12px 16px;background:var(--soft);border-radius:10px;overflow-wrap:anywhere}
+.revision-text summary{color:var(--accent);cursor:pointer;font-size:14px}
+.revision-text p{font-size:15px;line-height:1.7}
+</style></head>''', 1)
         template = template.replace('Daily ArXiv', 'OpenReview Papers')
         template = template.replace('(MechInterp=5 OR CompGen=4) AND NOT Systems=5',
                                     'MechInterp=5 OR CompGen=4')

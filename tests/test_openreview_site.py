@@ -10,6 +10,24 @@ from daily_arxiv.filtering.pipeline import save_reports
 
 
 class ConferenceSiteTests(unittest.TestCase):
+    def test_acceptances_replace_submission_archive_and_keep_old_links(self):
+        from openreview.analyze_direction_counts import collect
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            old = self.corpus(root)
+            output = root / 'site'
+            export_openreview(root, output)
+            self.corpus(root, 'ICLR_2027', [(5, 5, 1, 1)])
+            section = export_openreview(root, output)
+            self.assertNotIn('在审投稿', section)
+            self.assertIn('ICLR 2027 · 已录用', section)
+            self.assertTrue(old.is_dir())
+            fallback = output / 'openreview/ICLR_2027_submitted/html_reports/report_2027-01-01.html'
+            self.assertIn('url=../../ICLR_2027/html_reports/report_2027-01-01.html', fallback.read_text())
+            self.assertFalse(list(fallback.parent.glob('data_*')))
+            rows, _ = collect(root / 'runs/gpt-6-luna_runs')
+            self.assertEqual([(r['status'], r['total']) for r in rows], [('accepted', 1)])
+
     def corpus(self, root, name='ICLR_2027_submitted', scores=None):
         year = int(name.split('_')[1])
         status = 'submitted' if name.endswith('_submitted') else 'accepted'

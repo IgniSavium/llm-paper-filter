@@ -181,13 +181,14 @@ class OpenReviewClient:
                 time.sleep(delay)
 
     def notes(self, api, venue, *, invitation=None):
+        query = {'invitation': invitation} if invitation is not None else {'content.venueid': venue}
+        return self.query_notes(api, dict(query, sort='number:asc'))
+
+    def query_notes(self, api, query):
+        """Fetch a complete, duplicate-free result for one OpenReview query."""
         offset, total, notes, seen = 0, None, [], set()
         while True:
-            params = {"content.venueid": venue, "limit": self.page_size,
-                      "sort": "number:asc"}
-            if invitation is not None:
-                params.pop('content.venueid')
-                params['invitation'] = invitation
+            params = dict(query, limit=self.page_size)
             # API v1 returns count by default and rejects the v2 count flag.
             if api == API_URLS[0]:
                 params['count'] = 'true'

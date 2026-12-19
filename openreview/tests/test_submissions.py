@@ -26,6 +26,28 @@ def submission(index=0, *, year=2027, v2=True):
 
 
 class SubmissionTests(unittest.TestCase):
+    def test_iclr_decisions_require_public_chair_accepts_linked_to_active_papers(self):
+        from openreview.iclr_decisions import public_acceptances, VENUE
+        papers = [dict(submission(i), forum=f'paper{i}') for i in range(3)]
+        decisions = [dict(id=f'd{i}', forum=p['id'], replyto=p['id'], readers=['everyone'],
+                          domain=VENUE, signatures=[VENUE + '/Program_Chairs'],
+                          invitations=[f"{VENUE}/Submission{p['number']}/-/Decision"],
+                          content={'decision': {'value': decision}})
+                     for i, (p, decision) in enumerate(zip(papers, ['Accept', 'Conditional Accept', 'Reject']))]
+
+        def fetch(notes):
+            client = Mock()
+            client.query_notes.side_effect = [papers, notes]
+            return public_acceptances(client)
+
+        self.assertEqual(set(fetch(decisions)), {'paper0'})
+        for invalid in (decisions[:-1], decisions + decisions[:1],
+                        [dict(decisions[0], readers=['private']), *decisions[1:]],
+                        [dict(decisions[0], signatures=['reviewer']), *decisions[1:]],
+                        [dict(decisions[0], invitations=decisions[1]['invitations']), *decisions[1:]]):
+            with self.assertRaises(ValueError):
+                fetch(invalid)
+
     def test_only_public_active_main_track_submissions_survive(self):
         active = submission()
         private = submission(1)

@@ -12,6 +12,7 @@ from zoneinfo import ZoneInfo
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from daily_arxiv.fetching.snapshots import paper_info_digest
 from daily_arxiv.filtering.prompts import validate_evaluation
+from openreview.site import published_corpora
 
 METRICS = {'mech': 'MechInterp = 5', 'comp': 'CompGen = 5',
            'either': 'MechInterp = 5 OR CompGen = 5', 'both': 'MechInterp = 5 AND CompGen = 5'}
@@ -26,7 +27,7 @@ ACCEPTANCE_LABEL_OFFSETS = {
 
 def collect(runs_dir):
     rows, selected = [], []
-    for path in sorted(Path(runs_dir).glob('*/all_papers/all_papers_*.json')):
+    for path in published_corpora(runs_dir, 'all_papers'):
         payload = json.loads(path.read_text(encoding='utf-8'))
         m, papers = payload['metadata'], payload['all_papers_evaluated']
         conference, year, status = m['conference'], m['conference_year'], m.get('paper_status', 'accepted')
@@ -55,7 +56,7 @@ def collect(runs_dir):
         assert counts['either'] == counts['mech'] + counts['comp'] - counts['both']
         rows.append(dict(conference=conference, year=year, status=status, total=len(papers),
                          counts=counts, rates={key: value / len(papers) * 100 for key, value in counts.items()},
-                         fetched_at=m.get('fetched_at'), source=str(path.resolve()),
+                         fetched_at=m.get('fetched_at'), source=f'https://openreview.net/group?id={m["venueid"]}' if m.get('venueid') else path.name,
                          paper_info_sha256=m['paper_info_sha256'], filter_prompt_sha256=m['filter_prompt_sha256']))
     identities = [(r['conference'], r['year'], r['status']) for r in rows]
     if len(set(identities)) != len(identities) or not rows:
@@ -155,7 +156,7 @@ def make_chart(rows, metric, include_submissions, kind):
 
     def value_of(row):
         if metric == 'total':
-            return row['total'] if row['status'] == 'submitted' else row['acceptance_accepted']
+            return row['total'] if row['status'] == 'submitted' or row['acceptance_accepted'] is None else row['acceptance_accepted']
         if metric == 'acceptance':
             return row['acceptance_rate']
         return row[kind][metric]

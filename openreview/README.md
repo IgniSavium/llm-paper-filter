@@ -12,6 +12,19 @@ for stable unattended runs. `--workers 2` is an optional manual setting after
 confirming stable access; return to one worker if rate-limit errors recur. Batch
 sizes and existing inference caches are unchanged.
 
+## ICLR 2027 public decisions
+
+While OpenReview still labels decided papers as submissions, run
+`python -m openreview.iclr_decisions` from the repository root with the completed
+`ICLR_2027_submitted` reports available. This matches the public decisions signed
+by the program chairs to active main-track forums. Only an exact `Accept` is
+included. Duplicate, missing or unverifiable decisions stop the export.
+
+The new `ICLR_2027` report retains the scored submission text and translations.
+Changed English titles and abstracts appear separately. Regenerate statistics
+and conference readers as usual. Both prefer the accepted report, and the
+old submission page redirects to it. The original local snapshot stays intact.
+
 ## Screen submissions before acceptance
 
 ```bash

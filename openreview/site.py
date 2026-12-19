@@ -12,11 +12,19 @@ CATEGORIES = ('MechInterp', 'CompGen')
 CONFERENCES = ('NeurIPS', 'ICML', 'ICLR')
 
 
+def published_corpora(runs, folder):
+    """An accepted report supersedes the corresponding saved submission snapshot."""
+    paths = sorted(Path(runs).glob(f'*/{folder}/{folder}_*.json'))
+    names = {p.parent.parent.name for p in paths}
+    return [p for p in paths if not (p.parent.parent.name.endswith('_submitted')
+            and p.parent.parent.name.removesuffix('_submitted') in names)]
+
+
 def export_openreview(source, destination):
     source, destination = Path(source), Path(destination)
     runs = source / 'runs'
     statistics = runs / 'direction_statistics'
-    corpora = sorted((runs / 'gpt-6-luna_runs').glob('*/hits_zh/hits_zh_*.json'))
+    corpora = published_corpora(runs / 'gpt-6-luna_runs', 'hits_zh')
     if not corpora and not (statistics / 'index.html').exists():
         return ''
     output = destination / 'openreview'
@@ -55,6 +63,18 @@ def export_openreview(source, destination):
     for stale in output.iterdir():
         if stale.is_dir() and re.fullmatch(r'(ICLR|ICML|NeurIPS)_\d{4}(_submitted)?', stale.name) and stale.name not in keep:
             shutil.rmtree(stale)
+    if 'ICLR_2027' in keep:
+        old = output / 'ICLR_2027_submitted/html_reports/report_2027-01-01.html'
+        old.parent.mkdir(parents=True, exist_ok=True)
+        target = '../../ICLR_2027/html_reports/report_2027-01-01.html'
+        old.write_text(f'<!doctype html><html lang="zh-CN"><meta charset="utf-8">'
+                       f'<meta http-equiv="refresh" content="0;url={target}">'
+                       f'<title>ICLR 2027 · 已录用</title><a href="{target}">ICLR 2027 · 已录用</a></html>',
+                       encoding='utf-8')
+    return write_archive(rows, output, statistics)
+
+
+def write_archive(rows, output, statistics):
     rows.sort(key=lambda r: (-r['year'], CONFERENCES.index(r['conference']), r['status']))
     (output / 'archive.json').write_text(json.dumps(rows, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     groups = []
