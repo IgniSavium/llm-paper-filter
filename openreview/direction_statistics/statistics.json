@@ -671,9 +671,9 @@
         "either": 3.190511217359323,
         "both": 0.0735564545788893
       },
-      "fetched_at": "2026-12-19T13:23:00.327423+00:00",
+      "fetched_at": "2026-12-19T17:37:18.820148+00:00",
       "source": "https://openreview.net/group?id=ICLR.cc/2027/Conference",
-      "paper_info_sha256": "0062b885c17a99cb41243d8214cb3a7b7ec6efa4525f751e81e42f7cc5c9577c",
+      "paper_info_sha256": "2f164e726c380565334246d41872e2f25486793880fefe1972bcd5a36515aa2a",
       "filter_prompt_sha256": "8748f3e46ec2d7ab76a499749b3e395326a073afd9bcefdaf3a9305807a6a6a6",
       "change": {
         "mech": {
