@@ -5,15 +5,15 @@
       "year": 2023,
       "accepted": 1574,
       "submitted": 4938,
-      "rate_percent": 31.87525313892264,
+      "rate_percent": 31.875253138922645,
       "rate_basis": "official_counts",
       "source_url": "https://media.iclr.cc/Conferences/ICLR2023/ICLR2023-Fact_Sheet.pdf",
       "source_title": "ICLR 2023 Official Fact Sheet",
-      "verified_on": "2026-10-16",
-      "accepted_count_basis": "official",
-      "submitted_estimated": false,
+      "verified_on": "2026-11-25",
+      "source_note": "按大会 Fact Sheet 的 1,574 篇录用和 4,938 篇正式投稿重算为 31.88%。原表另列 6,381 份摘要投稿，并将录用率写为 31%。",
       "display_accepted": 1574,
-      "display_submitted": 4938
+      "display_submitted": 4938,
+      "submitted_estimated": false
     },
     {
       "conference": "ICLR",
@@ -24,11 +24,14 @@
       "rate_basis": "official_counts",
       "source_url": "https://media.iclr.cc/Conferences/ICLR2024/ICLR2024-Fact_Sheet.pdf",
       "source_title": "ICLR 2024 Official Fact Sheet",
-      "verified_on": "2026-10-16",
-      "accepted_count_basis": "official",
-      "submitted_estimated": false,
+      "verified_on": "2026-11-25",
+      "source_note": "采用大会 Fact Sheet 的 7,262 篇投稿。公开 OpenReview 列表的第三方统计为 7,304 篇，采用了不同的统计口径。",
+      "supporting_source_urls": [
+        "https://papercopilot.com/venue-overview/iclr-2024-venue-overview/"
+      ],
       "display_accepted": 2260,
-      "display_submitted": 7262
+      "display_submitted": 7262,
+      "submitted_estimated": false
     },
     {
       "conference": "ICLR",
@@ -39,91 +42,105 @@
       "rate_basis": "official_counts",
       "source_url": "https://media.iclr.cc/Conferences/ICLR2025/ICLR2025_Fact_Sheet.pdf",
       "source_title": "ICLR 2025 Official Fact Sheet",
-      "verified_on": "2026-10-16",
-      "accepted_count_basis": "official",
-      "submitted_estimated": false,
+      "verified_on": "2026-11-25",
       "display_accepted": 3704,
-      "display_submitted": 11603
+      "display_submitted": 11603,
+      "submitted_estimated": false
     },
     {
       "conference": "ICLR",
       "year": 2026,
       "accepted": 5357,
       "submitted": 19525,
-      "rate_percent": 27.43661971830986,
+      "rate_percent": 27.436619718309856,
       "rate_basis": "official_counts",
       "source_url": "https://media.iclr.cc/Conferences/ICLR2026/ICLR2026_Fact_Sheet.pdf",
       "source_title": "ICLR 2026 Official Fact Sheet",
-      "verified_on": "2026-10-16",
-      "accepted_count_basis": "official",
-      "submitted_estimated": false,
+      "verified_on": "2026-11-25",
+      "supporting_source_urls": [
+        "https://blog.iclr.cc/2026/03/31/a-retrospective-on-the-iclr-2026-review-process/"
+      ],
+      "source_note": "采用大会 Fact Sheet 的 5,357 篇录用。程序主席回顾报告为 5,355 篇录用、19,525 篇有效投稿（27.43%），其中 13,763 篇收到录用或拒稿决定。",
       "display_accepted": 5357,
-      "display_submitted": 19525
+      "display_submitted": 19525,
+      "submitted_estimated": false
     },
     {
       "conference": "ICML",
       "year": 2023,
-      "accepted": null,
-      "submitted": null,
-      "rate_percent": 28.0,
-      "rate_basis": "estimated_from_adjacent_years",
-      "rate_estimated": true,
-      "source_url": "https://media.icml.cc/Conferences/ICML2024/ICML2024_Fact_Sheet.pdf",
+      "accepted": 1827,
+      "submitted": 6538,
+      "rate_basis": "reported_counts",
+      "source_url": "https://openaccept.org/c/ai/icml/2023/",
+      "source_title": "OpenAccept: ICML 2023",
       "supporting_source_urls": [
-        "https://media.icml.cc/Conferences/ICML2024/ICML2024_Fact_Sheet.pdf",
-        "https://media.icml.cc/Conferences/ICML2025/ICML2025_Fact_Sheet.pdf"
+        "https://doi.org/10.1080/01621459.2025.2510006",
+        "https://www.gwtaylor.ca/cv.pdf",
+        "https://proceedings.mlr.press/v202/",
+        "https://papercopilot.com/statistics/icml-statistics/icml-2023-statistics/"
       ],
-      "source_title": "ICML 2023 estimate from 2024/2025 official rates",
-      "estimation_note": "2024 官方录用率 27.5%、2025 为 27.0%，按一年线性外推估计 2023 为 28.0%；录用数采用本地快照，投稿数由录用数除以估计录用率计算。",
-      "accepted_count_basis": "local_snapshot",
-      "submitted_estimated": true,
-      "display_accepted": 1828,
-      "display_submitted": 6529
+      "source_note": "第三方统计与参会作者报告给出 1,827 / 6,538，审稿实验论文确认投稿数。PMLR 论文集与 Paper Copilot 公开列表各有 1,828 篇。",
+      "rate_percent": 27.944325481798714,
+      "verified_on": "2026-11-25",
+      "display_accepted": 1827,
+      "display_submitted": 6538,
+      "submitted_estimated": false
     },
     {
       "conference": "ICML",
       "year": 2024,
-      "accepted": null,
-      "submitted": null,
-      "rate_percent": 27.5,
-      "rate_basis": "official_reported_rate",
-      "source_url": "https://media.icml.cc/Conferences/ICML2024/ICML2024_Fact_Sheet.pdf",
-      "source_title": "ICML 2024 Official Fact Sheet",
-      "verified_on": "2026-10-16",
-      "accepted_count_basis": "local_snapshot",
-      "submitted_estimated": true,
-      "display_accepted": 2610,
-      "display_submitted": 9491
+      "accepted": 2534,
+      "submitted": 9187,
+      "rate_percent": 27.582453466855338,
+      "rate_basis": "official_counts",
+      "source_url": "https://openreview.net/pdf?id=Db3MjdYkAu#page=20",
+      "source_title": "ICML 2024 Program Chairs decision letter",
+      "verified_on": "2026-11-25",
+      "supporting_source_urls": [
+        "https://media.icml.cc/Conferences/ICML2024/ICML2024_Fact_Sheet.pdf",
+        "https://aip.riken.jp/news/icml2024/?lang=en"
+      ],
+      "source_note": "按程序主席录用通知计算。合计 2,609 / 9,473（排除初筛拒稿），其中立场论文 75 / 286。分子与分母各减去立场赛道数字。",
+      "display_accepted": 2534,
+      "display_submitted": 9187,
+      "submitted_estimated": false
     },
     {
       "conference": "ICML",
       "year": 2025,
       "accepted": 3260,
-      "submitted": null,
-      "rate_percent": 27.0,
-      "rate_basis": "official_reported_rate",
-      "source_url": "https://media.icml.cc/Conferences/ICML2025/ICML2025_Fact_Sheet.pdf",
-      "source_title": "ICML 2025 Official Fact Sheet",
-      "verified_on": "2026-10-16",
-      "accepted_count_basis": "official",
-      "submitted_estimated": true,
+      "submitted": 12107,
+      "rate_percent": 26.926571404972332,
+      "rate_basis": "reported_counts",
+      "source_url": "https://aip.riken.jp/news/icml2025/?lang=en",
+      "source_title": "RIKEN AIP: ICML 2025 main-track totals",
+      "verified_on": "2026-11-25",
+      "supporting_source_urls": [
+        "https://media.icml.cc/Conferences/ICML2025/ICML2025_Fact_Sheet.pdf",
+        "https://pengandy.com/blog/2025/icml/"
+      ],
+      "source_note": "大会资料列出主赛道录用 3,260 篇，录用率取整为 27%。主赛道投稿数 12,107 来自 RIKEN AIP 和参会程序委员的会议回顾。",
       "display_accepted": 3260,
-      "display_submitted": 12074
+      "display_submitted": 12107,
+      "submitted_estimated": false
     },
     {
       "conference": "ICML",
       "year": 2026,
       "accepted": 6552,
       "submitted": 24661,
-      "rate_percent": 26.568265682656826,
+      "rate_percent": 26.56826568265683,
       "rate_basis": "official_counts",
       "source_url": "https://media.icml.cc/Conferences/ICML2026/ICML2026_Fact_Sheet.pdf",
       "source_title": "ICML 2026 Official Fact Sheet",
-      "verified_on": "2026-10-16",
-      "accepted_count_basis": "official",
-      "submitted_estimated": false,
+      "verified_on": "2026-11-25",
+      "supporting_source_urls": [
+        "https://www.ucl.ac.uk/engineering/news/papers-accepted-icml-2026"
+      ],
+      "source_note": "采用大会 Fact Sheet 的主赛道统计。UCL 公告另报初筛拒稿及撤稿后进入评审的 23,918 篇及录用 6,352 篇（26.56%），两组数字按各自口径配对。",
       "display_accepted": 6552,
-      "display_submitted": 24661
+      "display_submitted": 24661,
+      "submitted_estimated": false
     },
     {
       "conference": "NeurIPS",
@@ -134,41 +151,42 @@
       "rate_basis": "official_counts",
       "source_url": "https://media.neurips.cc/Conferences/NeurIPS2023/NeurIPS2023-Fact_Sheet.pdf",
       "source_title": "NeurIPS 2023 Official Fact Sheet",
-      "verified_on": "2026-10-16",
-      "accepted_count_basis": "official",
-      "submitted_estimated": false,
+      "verified_on": "2026-11-25",
       "display_accepted": 3218,
-      "display_submitted": 12343
+      "display_submitted": 12343,
+      "submitted_estimated": false
     },
     {
       "conference": "NeurIPS",
       "year": 2024,
       "accepted": 4037,
       "submitted": 15671,
-      "rate_percent": 25.76095973454151,
+      "rate_percent": 25.760959734541512,
       "rate_basis": "official_counts",
       "source_url": "https://media.neurips.cc/Conferences/NeurIPS2024/NeurIPS2024-Fact_Sheet.pdf",
       "source_title": "NeurIPS 2024 Official Fact Sheet",
-      "verified_on": "2026-10-16",
-      "accepted_count_basis": "official",
-      "submitted_estimated": false,
+      "verified_on": "2026-11-25",
       "display_accepted": 4037,
-      "display_submitted": 15671
+      "display_submitted": 15671,
+      "submitted_estimated": false
     },
     {
       "conference": "NeurIPS",
       "year": 2025,
       "accepted": 5290,
       "submitted": 21575,
-      "rate_percent": 24.519119351100812,
+      "rate_percent": 24.51911935110081,
       "rate_basis": "official_counts",
       "source_url": "https://media.neurips.cc/Conferences/NeurIPS2025/press/NeurIPS2025-Fact_Sheet.pdf",
       "source_title": "NeurIPS 2025 Official Fact Sheet",
-      "verified_on": "2026-10-16",
-      "accepted_count_basis": "official",
-      "submitted_estimated": false,
+      "verified_on": "2026-11-25",
+      "supporting_source_urls": [
+        "https://blog.neurips.cc/2025/09/30/reflections-on-the-2025-review-process-from-the-program-committee-chairs/"
+      ],
+      "source_note": "主赛道收到 21,575 篇有效投稿。数据集与基准及立场论文由各自赛道单列。",
       "display_accepted": 5290,
-      "display_submitted": 21575
+      "display_submitted": 21575,
+      "submitted_estimated": false
     },
     {
       "conference": "NeurIPS",
@@ -177,21 +195,27 @@
       "submitted": 30709,
       "rate_percent": 25.725357387085218,
       "rate_basis": "reported_counts",
-      "source_url": "https://www1.cs.ucr.edu/news/2026/10/23/first-attack-privacy-preserving-llm-based-insights-systems",
-      "source_title": "UC Riverside CSE: NeurIPS 2026 Main Track decision statistics",
+      "source_url": "https://aip.riken.jp/news/neurips2026/?lang=en",
+      "source_title": "RIKEN AIP: 81 Papers Accepted for NeurIPS 2026",
       "supporting_source_urls": [
-        "https://dm.cs.univie.ac.at/news/story/four-papers-accepted-at-neurips-2026"
+        "https://dm.cs.univie.ac.at/news/story/four-papers-accepted-at-neurips-2026",
+        "https://www1.cs.ucr.edu/news/2026/10/23/first-attack-privacy-preserving-llm-based-insights-systems",
+        "https://sds.cuhk.edu.cn/article/2480"
       ],
-      "source_note": "主赛道数据来自加州大学河滨分校公告，并与维也纳大学公告交叉核对；NeurIPS 2026 官方 Fact Sheet 尚未发布。",
-      "verified_on": "2026-11-06",
-      "accepted_count_basis": "reported",
-      "submitted_estimated": false,
+      "source_note": "分母为主赛道含 PDF 的有效投稿。加州大学河滨分校、维也纳大学、RIKEN AIP 和香港中文大学（深圳）公告一致。复核时尚未找到公开的大会 Fact Sheet。",
+      "verified_on": "2026-11-25",
       "display_accepted": 7900,
-      "display_submitted": 30709
+      "display_submitted": 30709,
+      "submitted_estimated": false
     }
   ],
-  "missing_acceptance_rates": [],
-  "generated_at": "2026-11-06T22:57:19+08:00",
+  "missing_acceptance_rates": [
+    {
+      "conference": "ICLR",
+      "year": 2027
+    }
+  ],
+  "generated_at": "2026-12-19T21:24:03+08:00",
   "denominator": "All scored papers in the same conference/year/status",
   "score": 5,
   "metrics": {
@@ -219,7 +243,7 @@
         "both": 0.0
       },
       "fetched_at": "2026-10-14T02:02:10.846341+00:00",
-      "source": "/data/xinmiao/llm-paper-filter/openreview/runs/gpt-6-luna_runs/ICLR_2023/all_papers/all_papers_2023-01-01.json",
+      "source": "https://openreview.net/group?id=ICLR.cc/2023/Conference",
       "paper_info_sha256": "36ea214b99a09899faa5e7ea06b047b844ebfffa83ae659024c2d2741fc692bd",
       "filter_prompt_sha256": "8748f3e46ec2d7ab76a499749b3e395326a073afd9bcefdaf3a9305807a6a6a6",
       "change": null
@@ -242,7 +266,7 @@
         "both": 0.0
       },
       "fetched_at": "2026-10-14T02:00:51.816523+00:00",
-      "source": "/data/xinmiao/llm-paper-filter/openreview/runs/gpt-6-luna_runs/ICML_2023/all_papers/all_papers_2023-01-01.json",
+      "source": "https://openreview.net/group?id=ICML.cc/2023/Conference",
       "paper_info_sha256": "fa803d5c71100c850d823d544f6ac4572c23b748cc73095c5c92c05419b56778",
       "filter_prompt_sha256": "8748f3e46ec2d7ab76a499749b3e395326a073afd9bcefdaf3a9305807a6a6a6",
       "change": null
@@ -265,7 +289,7 @@
         "both": 0.0
       },
       "fetched_at": "2026-10-14T02:01:06.764249+00:00",
-      "source": "/data/xinmiao/llm-paper-filter/openreview/runs/gpt-6-luna_runs/NeurIPS_2023/all_papers/all_papers_2023-01-01.json",
+      "source": "https://openreview.net/group?id=NeurIPS.cc/2023/Conference",
       "paper_info_sha256": "5c759ad3a1f985c859801d7c791ac22e4bf200acea90c5d124e8a2a52d6fc080",
       "filter_prompt_sha256": "8748f3e46ec2d7ab76a499749b3e395326a073afd9bcefdaf3a9305807a6a6a6",
       "change": null
@@ -288,7 +312,7 @@
         "both": 0.0
       },
       "fetched_at": "2026-10-14T02:01:19.706083+00:00",
-      "source": "/data/xinmiao/llm-paper-filter/openreview/runs/gpt-6-luna_runs/ICLR_2024/all_papers/all_papers_2024-01-01.json",
+      "source": "https://openreview.net/group?id=ICLR.cc/2024/Conference",
       "paper_info_sha256": "eb91f2101f1e01a6fac641b58790a8aa2405fe8cd1ab1aee89a4e7e19e82e29c",
       "filter_prompt_sha256": "8748f3e46ec2d7ab76a499749b3e395326a073afd9bcefdaf3a9305807a6a6a6",
       "change": {
@@ -328,7 +352,7 @@
         "both": 0.0
       },
       "fetched_at": "2026-10-14T02:00:53.896593+00:00",
-      "source": "/data/xinmiao/llm-paper-filter/openreview/runs/gpt-6-luna_runs/ICML_2024/all_papers/all_papers_2024-01-01.json",
+      "source": "https://openreview.net/group?id=ICML.cc/2024/Conference",
       "paper_info_sha256": "e220e92a39225a79714749fd5fc53dd01918ebcb7f3d47adee2b38647cf10816",
       "filter_prompt_sha256": "8748f3e46ec2d7ab76a499749b3e395326a073afd9bcefdaf3a9305807a6a6a6",
       "change": {
@@ -368,7 +392,7 @@
         "both": 0.024783147459727387
       },
       "fetched_at": "2026-10-14T02:01:10.282652+00:00",
-      "source": "/data/xinmiao/llm-paper-filter/openreview/runs/gpt-6-luna_runs/NeurIPS_2024/all_papers/all_papers_2024-01-01.json",
+      "source": "https://openreview.net/group?id=NeurIPS.cc/2024/Conference",
       "paper_info_sha256": "a03ff05b6f2af239009751b930b1c7c7a59d3828bf4aa64654df89dde06a8c17",
       "filter_prompt_sha256": "8748f3e46ec2d7ab76a499749b3e395326a073afd9bcefdaf3a9305807a6a6a6",
       "change": {
@@ -408,7 +432,7 @@
         "both": 0.054010261949770454
       },
       "fetched_at": "2026-10-14T02:01:22.521528+00:00",
-      "source": "/data/xinmiao/llm-paper-filter/openreview/runs/gpt-6-luna_runs/ICLR_2025/all_papers/all_papers_2025-01-01.json",
+      "source": "https://openreview.net/group?id=ICLR.cc/2025/Conference",
       "paper_info_sha256": "5a906094fa9c4897a96da267de0aaa13873eba5d91471c244ab98a4e92618e77",
       "filter_prompt_sha256": "8748f3e46ec2d7ab76a499749b3e395326a073afd9bcefdaf3a9305807a6a6a6",
       "change": {
@@ -448,7 +472,7 @@
         "both": 0.030703101013202335
       },
       "fetched_at": "2026-10-14T02:00:57.054327+00:00",
-      "source": "/data/xinmiao/llm-paper-filter/openreview/runs/gpt-6-luna_runs/ICML_2025/all_papers/all_papers_2025-01-01.json",
+      "source": "https://openreview.net/group?id=ICML.cc/2025/Conference",
       "paper_info_sha256": "faf3739566e6afe02ac12f4724e747d50313afd4dfcec827e807cb67e1db53e5",
       "filter_prompt_sha256": "8748f3e46ec2d7ab76a499749b3e395326a073afd9bcefdaf3a9305807a6a6a6",
       "change": {
@@ -488,7 +512,7 @@
         "both": 0.018917896329928113
       },
       "fetched_at": "2026-10-14T02:01:14.839291+00:00",
-      "source": "/data/xinmiao/llm-paper-filter/openreview/runs/gpt-6-luna_runs/NeurIPS_2025/all_papers/all_papers_2025-01-01.json",
+      "source": "https://openreview.net/group?id=NeurIPS.cc/2025/Conference",
       "paper_info_sha256": "7afc6137720816d902eaac3ad56e7ff3c0c878463f0749ec04513a7da0eefbb0",
       "filter_prompt_sha256": "8748f3e46ec2d7ab76a499749b3e395326a073afd9bcefdaf3a9305807a6a6a6",
       "change": {
@@ -528,7 +552,7 @@
         "both": 0.018688095683049896
       },
       "fetched_at": "2026-10-14T02:01:26.961075+00:00",
-      "source": "/data/xinmiao/llm-paper-filter/openreview/runs/gpt-6-luna_runs/ICLR_2026/all_papers/all_papers_2026-01-01.json",
+      "source": "https://openreview.net/group?id=ICLR.cc/2026/Conference",
       "paper_info_sha256": "91d91b9250d6bf3662bc92383eb2a514e892b82466e157a9aa7632b5b005990c",
       "filter_prompt_sha256": "8748f3e46ec2d7ab76a499749b3e395326a073afd9bcefdaf3a9305807a6a6a6",
       "change": {
@@ -568,7 +592,7 @@
         "both": 0.04731114966093676
       },
       "fetched_at": "2026-10-14T02:01:03.655827+00:00",
-      "source": "/data/xinmiao/llm-paper-filter/openreview/runs/gpt-6-luna_runs/ICML_2026/all_papers/all_papers_2026-01-01.json",
+      "source": "https://openreview.net/group?id=ICML.cc/2026/Conference",
       "paper_info_sha256": "e6ff6bcaeefbd1d9ffdada0abba5b351308229951d534c1c65fbda5fce16b12f",
       "filter_prompt_sha256": "8748f3e46ec2d7ab76a499749b3e395326a073afd9bcefdaf3a9305807a6a6a6",
       "change": {
@@ -608,7 +632,7 @@
         "both": 0.037397157816005985
       },
       "fetched_at": "2026-10-31T09:43:48.060987+00:00",
-      "source": "/data/xinmiao/llm-paper-filter/openreview/runs/gpt-6-luna_runs/NeurIPS_2026/all_papers/all_papers_2026-01-01.json",
+      "source": "https://openreview.net/group?id=NeurIPS.cc/2026/Conference",
       "paper_info_sha256": "5581343f84c7ba810c126d1b9a66fa15ee6ecef7c6f432f9ac341e2f3e103919",
       "filter_prompt_sha256": "8748f3e46ec2d7ab76a499749b3e395326a073afd9bcefdaf3a9305807a6a6a6",
       "change": {
@@ -633,25 +657,42 @@
     {
       "conference": "ICLR",
       "year": 2027,
-      "status": "submitted",
-      "total": 42172,
+      "status": "accepted",
+      "total": 10876,
       "counts": {
-        "mech": 1074,
-        "comp": 198,
-        "either": 1256,
-        "both": 16
+        "mech": 298,
+        "comp": 57,
+        "either": 347,
+        "both": 8
       },
       "rates": {
-        "mech": 2.54671345916722,
-        "comp": 0.46950583325429196,
-        "either": 2.9782794271080335,
-        "both": 0.037939865313478136
+        "mech": 2.7399779330636265,
+        "comp": 0.5240897388745862,
+        "either": 3.190511217359323,
+        "both": 0.0735564545788893
       },
-      "fetched_at": "2026-10-15T01:55:33.142256+00:00",
-      "source": "/data/xinmiao/llm-paper-filter/openreview/runs/gpt-6-luna_runs/ICLR_2027_submitted/all_papers/all_papers_2027-01-01.json",
-      "paper_info_sha256": "c68254171cb00e88d678d5eeab5099ec35e2e0747faa67c7ce563052984418b7",
+      "fetched_at": "2026-12-19T13:23:00.327423+00:00",
+      "source": "https://openreview.net/group?id=ICLR.cc/2027/Conference",
+      "paper_info_sha256": "0062b885c17a99cb41243d8214cb3a7b7ec6efa4525f751e81e42f7cc5c9577c",
       "filter_prompt_sha256": "8748f3e46ec2d7ab76a499749b3e395326a073afd9bcefdaf3a9305807a6a6a6",
-      "change": null
+      "change": {
+        "mech": {
+          "count": 185,
+          "percentage_points": 0.6282231208789879
+        },
+        "comp": {
+          "count": 33,
+          "percentage_points": 0.0755754424813887
+        },
+        "either": {
+          "count": 211,
+          "percentage_points": 0.6489302044645369
+        },
+        "both": {
+          "count": 7,
+          "percentage_points": 0.05486835889583941
+        }
+      }
     }
   ]
 }
