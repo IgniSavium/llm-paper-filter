@@ -53,6 +53,18 @@ def day_closed(day):
     return datetime.strptime(day, '%Y-%m-%d').replace(tzinfo=UTC) + timedelta(days=1)
 
 
+def recover_missed_schedule(state, now):
+    # Only ordinary waits can be shortened. Respect retry, quota and UTC close waits.
+    if state['status'] != 'waiting' or not state.get('last_completed_date'):
+        return
+    zone = ZoneInfo(state['timezone'])
+    # The most recent scheduled local date is the day before the next trigger.
+    scheduled_day = next_daily(now, state['timezone'], state['at']).astimezone(zone).date() - timedelta(days=1)
+    due_day = scheduled_day - timedelta(days=state.get('day_lag', 2))
+    if state['last_completed_date'] < due_day.isoformat() and datetime.fromisoformat(state['next_run_at']) > now:
+        state['next_run_at'] = now.isoformat()
+
+
 def record_outcome(state, now, started_at, end, code, stopping=False):
     state.update(last_exit_code=code, last_finished_at=now.isoformat())
     if stopping:
@@ -65,6 +77,7 @@ def record_outcome(state, now, started_at, end, code, stopping=False):
     elif code == 0:
         state.update(status='waiting', last_completed_date=max(state.get('last_completed_date') or end, end), attempts=0,
                      next_run_at=next_daily(now, state['timezone'], state['at']).isoformat())
+        recover_missed_schedule(state, now)
     else:
         scheduled = next_daily(now, state['timezone'], state['at'])
         # Keep recovering during the day instead of abandoning a date after
@@ -167,6 +180,7 @@ def run(args):
             state['next_run_at'] = now.isoformat()
         state['day_lag'] = args.day_lag
         state['lookback_days'] = args.lookback_days
+        recover_missed_schedule(state, now)
         save_state(path, state)
         stopping, child = False, None
         stopped = threading.Event()

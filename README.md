@@ -132,6 +132,9 @@ reports are withheld. Empty dates appear as unlinked archive entries;
 provide Git credentials that allow unattended pushes to `origin`.
 
 Inference resumes from caches; failed jobs and uploads retry automatically.
+When a job finishes after a daily trigger or the scheduler restarts, it checks
+for overdue reports and runs a catch-up immediately, respecting existing retry
+and quota waits.
 State and logs are in `daily_arxiv/runs/.scheduler/`. To change options, stop
 with `python daily_arxiv/scheduler.py stop`, then start again. After a machine
 restart, start the scheduler again using the same state directory.
