@@ -166,7 +166,9 @@ Code lives on `main`; website files live on `gh-pages`. Generated inputs,
 caches, and logs stay local.
 
 The homepage also contains manually published OpenReview direction statistics and
-conference reports by year. Daily publication preserves these sections and assets
+conference reports grouped by year and sorted by submission deadline. The 2026
+archive includes ACL, EMNLP, COLM and CVPR alongside ICLR, ICML and NeurIPS.
+Daily publication preserves these sections and assets
 without fetching, scoring or rebuilding conference content. Conference readers include
 only MechInterp / CompGen scores of 4 or 5; the daily archive uses only MechInterp and CompGen. See [OpenReview Pages](openreview/README.md#github-pages).
 

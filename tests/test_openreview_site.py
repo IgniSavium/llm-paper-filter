@@ -6,7 +6,8 @@ from unittest.mock import patch
 
 from daily_arxiv.reporting.site import export_site
 from openreview.site import export_openreview
-from daily_arxiv.filtering.pipeline import save_reports
+from daily_arxiv.fetching.snapshots import paper_info_digest
+from daily_arxiv.filtering.pipeline import save_reports, translation_contract_sha256
 
 
 class ConferenceSiteTests(unittest.TestCase):
@@ -71,9 +72,45 @@ class ConferenceSiteTests(unittest.TestCase):
             self.assertNotIn('篇候选论文', section)
             self.assertIn('2 篇 5 分论文', section)
             self.assertIn('0 篇 5 分论文', section)
-            self.assertIn('MechInterp · 5 分<b>2 篇</b>', section)
-            self.assertIn('CompGen · 5 分<b>1 篇</b>', section)
-            self.assertEqual(section.count('class="score-count"'), 4)
+            self.assertIn('MechInterp</span><b>2</b>', section)
+            self.assertIn('CompGen</span><b>1</b>', section)
+            self.assertEqual(section.count('class="conf-count '), 4)
+            self.assertIn('<b>2</b> 篇 5 分论文', section)
+
+    def test_proceedings_reader_deadlines_and_mismatched_translation(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.corpus(root, 'ICLR_2026', [(5, 1, 1, 1)])
+            folder = root / 'runs/vision-relevance'
+            folder.mkdir()
+            paper = dict(title='Paper', abstract='Abstract.', url='https://openaccess.thecvf.com/paper',
+                         eval=dict(scores=dict(MechInterp=5, CompGen=4), reason='Reason.'))
+            translated = dict(paper, zh_title='标题', zh_abstract='摘要。',
+                              eval=dict(paper['eval'], zh_reason='理由。'))
+            meta = dict(conference='CVPR', conference_year=2026, target_date='2026-01-01',
+                        paper_status='accepted', track='main', total_papers=1, source='cvf',
+                        paper_info_sha256=paper_info_digest([paper]))
+            (folder / 'CVPR.json').write_text(json.dumps(dict(
+                metadata=dict(meta, stage='evaluation_only'), papers=[paper])))
+            report = dict(metadata=dict(meta, stage='interest_hits_zh', total_hits=1,
+                                        translation_contract_sha256=translation_contract_sha256()),
+                          papers=[translated])
+            zh = folder / 'CVPR.zh.json'
+            zh.write_text(json.dumps(report))
+            site = root / 'site'
+            section = export_openreview(root, site)
+            rows = json.loads((site / 'openreview/archive.json').read_text())
+            self.assertEqual([r['conference'] for r in rows], ['CVPR', 'ICLR'])
+            self.assertIn('<time datetime="2025-11-13">Nov. 13</time>', section)
+            self.assertIn('class="conf-link conf-muted" data-venue="CVPR"', section)
+            self.assertTrue((site / 'openreview/brand/cvpr.jpg').is_file())
+            report_path = site / rows[0]['url']
+            self.assertIn('CVPR Papers', report_path.read_text())
+            self.assertIn('在 CVF Open Access 阅读', next(report_path.parent.glob('data_*/*.json')).read_text())
+            translated['title'] = 'Other'
+            zh.write_text(json.dumps(report))
+            with self.assertRaisesRegex(ValueError, 'Mismatched CVPR translation'):
+                export_openreview(root, site)
 
     def test_two_direction_pool_scores_navigation_and_cleanup(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -122,7 +159,14 @@ class ConferenceSiteTests(unittest.TestCase):
                 with patch('openreview.site.export_openreview', return_value=''):
                     export_site(project / 'model', project / 'daily-only', allow_pending=True)
             daily = (project / 'daily-only/index.html').read_text()
-            self.assertEqual(combined.split('<section id="openreview"')[0], daily.split('</main>')[0])
+            self.assertIn('<summary>Reasoning<small>', daily)
+            self.assertIn('<summary>Systems<small>', daily)
+            self.assertIn('class="top-action conf-shortcut"', combined)
+            self.assertNotIn('class="top-action conf-shortcut"', daily)
+            self.assertEqual(combined.split('<h1>')[1].split('<section id="openreview"')[0],
+                             daily.split('<h1>')[1].split('</main>')[0])
+            export_site(project / 'model', output, allow_pending=True)
+            self.assertEqual(combined, (output / 'index.html').read_text())
             self.assertIn('src="openreview/direction_statistics/embedded.html"', combined)
             self.assertEqual((output / 'openreview/direction_statistics/statistics.csv').read_text(), 'counts')
 

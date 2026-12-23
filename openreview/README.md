@@ -316,6 +316,20 @@ The default reader filter remains `MechInterp=5 OR CompGen=5`. Statistics retain
 their original score-5 definition. Accepted and submitted corpora are labeled
 separately, and source inference/translation artifacts are not modified.
 
+The 2026 ACL, EMNLP and COLM readers use paired `<venue>.json` and
+`<venue>.zh.json` snapshots in `runs/nlp2026-relevance/`. CVPR uses the same
+format in `runs/vision-relevance/`. The exporter checks the input digest, main-track
+acceptance, official paper links, translation contract and exact match to the
+two-direction shortlist. A missing half of a pair stops publication. These
+readers do not enter the ICLR, ICML and NeurIPS statistics.
+
+Within each conference year, the archive sorts by full-paper deadline (ARR
+submission for ACL and EMNLP), latest first. Add dates to
+[`submission_deadlines.json`](submission_deadlines.json) when adding editions.
+Undated editions appear last. The star total counts each paper once per conference
+even when both scores are 5. [Artwork sources](brand/sources.json) are bundled
+with the site so the homepage can display the marks without external requests.
+
 Web readers keep a compact corpus-wide filter index and fetch card chunks for
 50 papers per page. Filters and the bookmark view apply to the entire conference,
 not just the visible page. Formula rendering waits until an abstract is opened;

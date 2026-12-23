@@ -181,9 +181,8 @@ def export_site(model_dir, destination, first_date=FIRST_DATE, through_date=None
                             f'<pre class="prompt" lang="en">{escape(text.strip())}</pre></details>')
     historical_sections = re.split(r'(?m)^\d+\. ', PAUSED_DIRECTIONS)[1:]
     paused_cards = []
-    for category, section in zip(LEGACY_CATEGORIES, historical_sections):
-        if category in CATEGORIES:
-            continue
+    paused_categories = [category for category in LEGACY_CATEGORIES if category not in CATEGORIES]
+    for category, section in zip(paused_categories, historical_sections, strict=True):
         heading, text = section.strip().split('\n', 1)
         subtitle = heading.split(' — ', 1)[1]
         paused_cards.append(f'<details><summary>{escape(category)}<small>{escape(subtitle)}</small></summary>'
@@ -206,6 +205,15 @@ def export_site(model_dir, destination, first_date=FIRST_DATE, through_date=None
         existing = previous.read_text(encoding='utf-8') if previous.exists() else ''
         match = re.search(r'<section id="openreview"[ >].*?</section>', existing, re.S)
         conference_section = match[0] if match else ''
+    shortcut = ''
+    if 'id="conference-reports"' in conference_section:
+        css = (Path(__file__).parent / 'templates/conferences.css').read_text(encoding='utf-8')
+        page = page.replace('</head>', f'<style>{css}</style>\n</head>', 1)
+        shortcut = ('<a href="#conference-reports" class="top-action conf-shortcut">'
+                    '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">'
+                    '<path d="M12 4v16M3 4c3-1 6-1 9 1 3-2 6-2 9-1v15c-3-1-6-1-9 1-3-2-6-2-9-1Z"/>'
+                    '</svg>顶会论文</a>')
+    page = page.replace('{{CONFERENCE_SHORTCUT}}', shortcut)
     if conference_section:
         page = page.replace('</main>', conference_section + '\n</main>', 1)
     (destination / 'index.html').write_text(page, encoding='utf-8')

@@ -1,15 +1,25 @@
 """Add conference statistics and two-direction readers to the daily Pages export."""
-from html import escape
+from urllib.parse import urlparse
 import json
 from pathlib import Path
 import re
 import shutil
 
 from daily_arxiv.reporting.html import generate_mobile_html_report
-from daily_arxiv.reporting.artifacts import load_completed_report
+from daily_arxiv.reporting.artifacts import load_completed_report, without_translation
+from daily_arxiv.fetching.snapshots import paper_info_digest
+from daily_arxiv.filtering.pipeline import translation_contract_sha256, validate_translated_paper
+from daily_arxiv.filtering.prompts import validate_evaluation
+from openreview.archive import CONFERENCES, render_archive
 
 CATEGORIES = ('MechInterp', 'CompGen')
-CONFERENCES = ('NeurIPS', 'ICML', 'ICLR')
+# Only these accepted main-track snapshots are eligible for public readers.
+PROCEEDINGS_2026 = {
+    'ACL': ('nlp2026-relevance', 'aclanthology.org'),
+    'EMNLP': ('nlp2026-relevance', 'aclanthology.org'),
+    'COLM': ('nlp2026-relevance', 'proceedings.colm.cc'),
+    'CVPR': ('vision-relevance', 'openaccess.thecvf.com'),
+}
 
 
 def published_corpora(runs, folder):
@@ -20,16 +30,34 @@ def published_corpora(runs, folder):
             and p.parent.parent.name.removesuffix('_submitted') in names)]
 
 
-def export_openreview(source, destination):
-    source, destination = Path(source), Path(destination)
-    runs = source / 'runs'
-    statistics = runs / 'direction_statistics'
-    corpora = published_corpora(runs / 'gpt-6-luna_runs', 'hits_zh')
-    if not corpora and not (statistics / 'index.html').exists():
-        return ''
-    output = destination / 'openreview'
-    output.mkdir(parents=True, exist_ok=True)
-    rows, keep = [], set()
+def _proceedings_report(folder, name, host):
+    """Check paired evaluation and translation snapshots before exposing any cards."""
+    full = json.loads((folder / f'{name}.json').read_text(encoding='utf-8'))
+    zh = json.loads((folder / f'{name}.zh.json').read_text(encoding='utf-8'))
+    papers, hits = full['papers'], zh['papers']
+    expected = dict(conference=name, conference_year=2026, target_date='2026-01-01',
+                    paper_status='accepted', track='main', total_papers=len(papers),
+                    source='cvf' if name == 'CVPR' else 'openreview',
+                    paper_info_sha256=paper_info_digest(papers))
+    for payload, stage in [(full, 'evaluation_only'), (zh, 'interest_hits_zh')]:
+        if any(payload['metadata'].get(k) != v for k, v in dict(expected, stage=stage).items()):
+            raise ValueError(f'Mismatched {name} metadata for {stage}')
+    metadata = zh['metadata']
+    if (metadata['total_hits'] != len(hits) or len({p['url'] for p in hits}) != len(hits)
+            or metadata['translation_contract_sha256'] != translation_contract_sha256()):
+        raise ValueError(f'Invalid {name} translation snapshot')
+    for paper in papers:
+        validate_evaluation(paper['eval'])
+    selected = [p for p in papers if any(p['eval']['scores'][c] >= 4 for c in CATEGORIES)]
+    for original, translated in zip(selected, hits, strict=True):
+        validate_translated_paper(translated)
+        url = urlparse(translated['url'])
+        if url.scheme != 'https' or url.hostname != host or without_translation(translated) != original:
+            raise ValueError(f'Mismatched {name} translation or paper URL')
+    return dict(metadata, proceedings_host=host), hits
+
+
+def _reports(corpora, runs):
     for translated in corpora:
         complete = load_completed_report(translated.parent.parent, translated.stem.removeprefix('hits_zh_'))
         payload = complete['hits_zh']
@@ -42,8 +70,27 @@ def export_openreview(source, destination):
         day = metadata['target_date']
         if day != f'{year}-01-01' or translated.name != f'hits_zh_{day}.json':
             raise ValueError(f'Mismatched conference report date: {translated}')
+        yield metadata, payload['hits_zh']
+    for name, (directory, host) in PROCEEDINGS_2026.items():
+        folder = runs / directory
+        if (folder / f'{name}.json').exists() or (folder / f'{name}.zh.json').exists():
+            yield _proceedings_report(folder, name, host)
+
+
+def export_openreview(source, destination):
+    source, destination = Path(source), Path(destination)
+    runs = source / 'runs'
+    statistics = runs / 'direction_statistics'
+    corpora = published_corpora(runs / 'gpt-6-luna_runs', 'hits_zh')
+    output = destination / 'openreview'
+    output.mkdir(parents=True, exist_ok=True)
+    rows, keep = [], set()
+    for metadata, hits in _reports(corpora, runs):
+        conference, year = metadata['conference'], metadata['conference_year']
+        status = metadata.get('paper_status', 'accepted')
+        day = metadata['target_date']
         # Inference may be in progress: only export finalized readers.
-        papers = [p for p in payload['hits_zh']
+        papers = [p for p in hits
                   if any(p['eval']['scores'].get(c, 0) in (4, 5) for c in CATEGORIES)]
         name = f'{conference}_{year}' + ('_submitted' if status == 'submitted' else '')
         if name in keep:
@@ -62,6 +109,8 @@ def export_openreview(source, destination):
                          url=report.relative_to(destination).as_posix(),
                          counts={c: {str(score): sum(p['eval']['scores'][c] == score for p in papers)
                                      for score in (4, 5)} for c in CATEGORIES}))
+    if not rows and not (statistics / 'index.html').exists():
+        return ''
     for stale in output.iterdir():
         if stale.is_dir() and re.fullmatch(r'(ICLR|ICML|NeurIPS)_\d{4}(_submitted)?', stale.name) and stale.name not in keep:
             shutil.rmtree(stale)
@@ -77,21 +126,7 @@ def export_openreview(source, destination):
 
 
 def write_archive(rows, output, statistics):
-    rows.sort(key=lambda r: (-r['year'], CONFERENCES.index(r['conference']), r['status']))
-    (output / 'archive.json').write_text(json.dumps(rows, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
-    groups = []
-    for year in sorted({r['year'] for r in rows}, reverse=True):
-        items = []
-        for row in (r for r in rows if r['year'] == year):
-            label = '在审投稿 · 尚未录用' if row['status'] == 'submitted' else '已录用'
-            counts = ''.join(f'<span class="score-count">{c} · 5 分<b>{row["counts"][c]["5"]} 篇</b></span>'
-                             for c in CATEGORIES)
-            items.append(f'<li><div class="archive-heading"><a href="{escape(row["url"], quote=True)}">'
-                         f'{row["conference"]} {year} · {label} ↗</a>'
-                         f'<span class="paper-count">{row["score_5_total"]} 篇 5 分论文</span></div>'
-                         f'<div class="score-counts">{counts}</div></li>')
-        groups.append(f'<details class="archive-month" open><summary>{year} 年 · 顶会论文</summary>'
-                      f'<ul class="archive">{"".join(items)}</ul></details>')
+    archive = render_archive(rows, output)
     analysis = ''
     if (statistics / 'index.html').is_file():
         stats_output = output / 'direction_statistics'
@@ -132,6 +167,6 @@ html,body{overflow:hidden}
 })();
 </script>'''
     return ('<section id="openreview" aria-labelledby="conference-title" style="margin-top:48px;padding-top:16px;border-top:1px solid var(--line)">'
-            '<h2 id="conference-title">AI 顶会 · 研究方向统计</h2>' + analysis
-            + '<h2 id="conference-reports">顶会论文归档</h2>'
-            + ''.join(groups) + '</section>')
+            '<h2 id="conference-title">AI 顶会 · 研究方向统计</h2>'
+            '<p class="note">统计范围为 ICLR、ICML 和 NeurIPS。<a href="#conference-reports">查看全部会议报告 ↓</a></p>'
+            + analysis + archive + '</section>')

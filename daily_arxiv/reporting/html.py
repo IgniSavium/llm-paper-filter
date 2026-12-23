@@ -17,6 +17,13 @@ from daily_arxiv.math_text import MATH_PATTERN, normalize_math_source
 from daily_arxiv.reporting.venues import conference_tags
 
 
+PROCEEDINGS = {
+    'aclanthology.org': 'ACL Anthology',
+    'proceedings.colm.cc': 'COLM Proceedings',
+    'openaccess.thecvf.com': 'CVF Open Access',
+}
+
+
 def bookmark_key(paper):
     """Keep an arXiv bookmark stable across protocols and paper revisions."""
     url = paper.get("url", "")
@@ -226,7 +233,8 @@ def author_markup(analysis):
 
 def generate_mobile_html_report(translated_hits, target_date_str, save_dir, metadata=None, *,
                                 page_size=None, asset_dir=None, venue_tags=None):
-    conference_report = (metadata or {}).get('source') == 'openreview'
+    conference_report = (metadata or {}).get('source') in ('openreview', 'cvf')
+    proceedings = (metadata or {}).get('proceedings_host')
     categories = CATEGORIES if conference_report else report_categories(translated_hits, metadata)
     threshold = 4 if conference_report else (metadata or {}).get('threshold_used', 4)
     def report_score(evaluation):
@@ -272,7 +280,8 @@ def generate_mobile_html_report(translated_hits, target_date_str, save_dir, meta
             label, forum = venue_tags[url]
             badges += (f'<a class="tag conference-tag" href="https://openreview.net/forum?id={escape(forum)}" '
                        f'target="_blank" rel="noopener noreferrer" title="查看主会录用记录">{escape(label)}</a>')
-        reading_source = 'OpenReview' if urlparse(url).hostname == 'openreview.net' else 'arXiv'
+        host = urlparse(url).hostname
+        reading_source = PROCEEDINGS.get(host, 'OpenReview' if host == 'openreview.net' else 'arXiv')
         if not url.startswith(("https://", "http://")):
             url = "#"
         official_link = ''
@@ -341,7 +350,7 @@ def generate_mobile_html_report(translated_hits, target_date_str, save_dir, meta
         '<option value="4,5">4 和 5 分</option></select></div>'
         for c in categories)
     display_label = target_date_str
-    if metadata and metadata.get('source') == 'openreview':
+    if conference_report:
         display_label = f"{metadata['conference']} {metadata['conference_year']}"
         if metadata.get('paper_status') == 'submitted':
             display_label += ' · 在审投稿'
@@ -352,7 +361,8 @@ def generate_mobile_html_report(translated_hits, target_date_str, save_dir, meta
 .stats,.direction-filters{grid-template-columns:repeat(2,minmax(0,1fr))}
 @media(max-width:760px){.stats,.direction-filters{grid-template-columns:1fr}}
 </style></head>''', 1)
-        template = template.replace('Daily ArXiv', 'OpenReview Papers')
+        title = escape(metadata['conference']) if proceedings else 'OpenReview'
+        template = template.replace('Daily ArXiv', title + ' Papers')
         template = template.replace('(MechInterp=5 OR CompGen=4) AND NOT Systems=5',
                                     'MechInterp=5 OR CompGen=4')
     author_controls = ''
@@ -400,9 +410,11 @@ def generate_mobile_html_report(translated_hits, target_date_str, save_dir, meta
             note += f"；公开元数据修改日期：{changed[0]} 至 {changed[1]}（UTC）"
     if metadata and metadata.get('date_basis') == 'metadata_datestamp':
         note += f" · OAI 元数据修改日期：{target_date_str}（服务端记录日期）；每篇论文仅保留最新版本，版本提交时间单独记录"
-    if metadata and metadata.get('source') == 'openreview':
+    if conference_report:
         if metadata.get('paper_status') == 'submitted':
             note += f" · {metadata['conference']} {metadata['conference_year']} 主会公开在审投稿，尚未录用；不含已决定、撤稿及非公开论文，公开范围可能不完整；请使用 refresh 更新"
+        elif proceedings:
+            note += f" · {metadata['conference']} {metadata['conference_year']} 主会已录用论文（{PROCEEDINGS[proceedings]}）；默认展示任一方向达到 5 分的论文"
         else:
             provider = 'NeurIPS 官方网站公开元数据' if metadata.get('discovery_method') == 'neurips_official_website' else 'OpenReview 公开元数据'
             note += f" · {metadata['conference']} {metadata['conference_year']} 主会已录用论文（{provider}）；当年列表可能继续更新"
