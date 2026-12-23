@@ -4,6 +4,7 @@
     "year": 2027,
     "status": "accepted",
     "papers": 1199,
+    "score_5_total": 347,
     "url": "openreview/ICLR_2027/html_reports/report_2027-01-01.html",
     "counts": {
       "MechInterp": {
@@ -15,13 +16,33 @@
         "5": 57
       }
     },
-    "score_5_total": 347
+    "submission_deadline": "2026-09-25"
+  },
+  {
+    "conference": "EMNLP",
+    "year": 2026,
+    "status": "accepted",
+    "papers": 405,
+    "score_5_total": 122,
+    "url": "openreview/EMNLP_2026/html_reports/report_2026-01-01.html",
+    "counts": {
+      "MechInterp": {
+        "4": 153,
+        "5": 118
+      },
+      "CompGen": {
+        "4": 141,
+        "5": 4
+      }
+    },
+    "submission_deadline": "2026-05-25"
   },
   {
     "conference": "NeurIPS",
     "year": 2026,
     "status": "accepted",
     "papers": 879,
+    "score_5_total": 253,
     "url": "openreview/NeurIPS_2026/html_reports/report_2026-01-01.html",
     "counts": {
       "MechInterp": {
@@ -33,13 +54,33 @@
         "5": 36
       }
     },
-    "score_5_total": 253
+    "submission_deadline": "2026-05-06"
+  },
+  {
+    "conference": "COLM",
+    "year": 2026,
+    "status": "accepted",
+    "papers": 155,
+    "score_5_total": 67,
+    "url": "openreview/COLM_2026/html_reports/report_2026-01-01.html",
+    "counts": {
+      "MechInterp": {
+        "4": 58,
+        "5": 60
+      },
+      "CompGen": {
+        "4": 40,
+        "5": 8
+      }
+    },
+    "submission_deadline": "2026-03-31"
   },
   {
     "conference": "ICML",
     "year": 2026,
     "status": "accepted",
     "papers": 626,
+    "score_5_total": 172,
     "url": "openreview/ICML_2026/html_reports/report_2026-01-01.html",
     "counts": {
       "MechInterp": {
@@ -51,13 +92,52 @@
         "5": 39
       }
     },
-    "score_5_total": 172
+    "submission_deadline": "2026-01-28"
+  },
+  {
+    "conference": "ACL",
+    "year": 2026,
+    "status": "accepted",
+    "papers": 279,
+    "score_5_total": 67,
+    "url": "openreview/ACL_2026/html_reports/report_2026-01-01.html",
+    "counts": {
+      "MechInterp": {
+        "4": 114,
+        "5": 59
+      },
+      "CompGen": {
+        "4": 106,
+        "5": 8
+      }
+    },
+    "submission_deadline": "2026-01-05"
+  },
+  {
+    "conference": "CVPR",
+    "year": 2026,
+    "status": "accepted",
+    "papers": 301,
+    "score_5_total": 37,
+    "url": "openreview/CVPR_2026/html_reports/report_2026-01-01.html",
+    "counts": {
+      "MechInterp": {
+        "4": 99,
+        "5": 23
+      },
+      "CompGen": {
+        "4": 171,
+        "5": 14
+      }
+    },
+    "submission_deadline": "2025-11-13"
   },
   {
     "conference": "ICLR",
     "year": 2026,
     "status": "accepted",
     "papers": 509,
+    "score_5_total": 136,
     "url": "openreview/ICLR_2026/html_reports/report_2026-01-01.html",
     "counts": {
       "MechInterp": {
@@ -69,13 +149,14 @@
         "5": 24
       }
     },
-    "score_5_total": 136
+    "submission_deadline": "2025-09-24"
   },
   {
     "conference": "NeurIPS",
     "year": 2025,
     "status": "accepted",
     "papers": 396,
+    "score_5_total": 116,
     "url": "openreview/NeurIPS_2025/html_reports/report_2025-01-01.html",
     "counts": {
       "MechInterp": {
@@ -87,13 +168,14 @@
         "5": 26
       }
     },
-    "score_5_total": 116
+    "submission_deadline": "2025-05-15"
   },
   {
     "conference": "ICML",
     "year": 2025,
     "status": "accepted",
     "papers": 226,
+    "score_5_total": 71,
     "url": "openreview/ICML_2025/html_reports/report_2025-01-01.html",
     "counts": {
       "MechInterp": {
@@ -105,13 +187,14 @@
         "5": 15
       }
     },
-    "score_5_total": 71
+    "submission_deadline": "2025-01-30"
   },
   {
     "conference": "ICLR",
     "year": 2025,
     "status": "accepted",
     "papers": 337,
+    "score_5_total": 88,
     "url": "openreview/ICLR_2025/html_reports/report_2025-01-01.html",
     "counts": {
       "MechInterp": {
@@ -123,13 +206,14 @@
         "5": 23
       }
     },
-    "score_5_total": 88
+    "submission_deadline": "2024-10-01"
   },
   {
     "conference": "NeurIPS",
     "year": 2024,
     "status": "accepted",
     "papers": 269,
+    "score_5_total": 59,
     "url": "openreview/NeurIPS_2024/html_reports/report_2024-01-01.html",
     "counts": {
       "MechInterp": {
@@ -141,13 +225,14 @@
         "5": 16
       }
     },
-    "score_5_total": 59
+    "submission_deadline": "2024-05-22"
   },
   {
     "conference": "ICML",
     "year": 2024,
     "status": "accepted",
     "papers": 151,
+    "score_5_total": 35,
     "url": "openreview/ICML_2024/html_reports/report_2024-01-01.html",
     "counts": {
       "MechInterp": {
@@ -159,13 +244,14 @@
         "5": 10
       }
     },
-    "score_5_total": 35
+    "submission_deadline": "2024-02-01"
   },
   {
     "conference": "ICLR",
     "year": 2024,
     "status": "accepted",
     "papers": 172,
+    "score_5_total": 51,
     "url": "openreview/ICLR_2024/html_reports/report_2024-01-01.html",
     "counts": {
       "MechInterp": {
@@ -177,13 +263,14 @@
         "5": 24
       }
     },
-    "score_5_total": 51
+    "submission_deadline": "2023-09-28"
   },
   {
     "conference": "NeurIPS",
     "year": 2023,
     "status": "accepted",
     "papers": 215,
+    "score_5_total": 31,
     "url": "openreview/NeurIPS_2023/html_reports/report_2023-01-01.html",
     "counts": {
       "MechInterp": {
@@ -195,13 +282,14 @@
         "5": 12
       }
     },
-    "score_5_total": 31
+    "submission_deadline": "2023-05-17"
   },
   {
     "conference": "ICML",
     "year": 2023,
     "status": "accepted",
     "papers": 110,
+    "score_5_total": 15,
     "url": "openreview/ICML_2023/html_reports/report_2023-01-01.html",
     "counts": {
       "MechInterp": {
@@ -213,13 +301,14 @@
         "5": 6
       }
     },
-    "score_5_total": 15
+    "submission_deadline": "2023-01-26"
   },
   {
     "conference": "ICLR",
     "year": 2023,
     "status": "accepted",
     "papers": 123,
+    "score_5_total": 24,
     "url": "openreview/ICLR_2023/html_reports/report_2023-01-01.html",
     "counts": {
       "MechInterp": {
@@ -231,6 +320,6 @@
         "5": 17
       }
     },
-    "score_5_total": 24
+    "submission_deadline": "2022-09-28"
   }
 ]

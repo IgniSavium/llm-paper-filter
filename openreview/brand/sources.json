@@ -1,0 +1,58 @@
+[
+  {
+    "conference": "ICLR",
+    "description": "官网导航图标",
+    "website": "https://iclr.cc/Conferences/2027",
+    "source": "https://iclr.cc/static/core/img/iclr-navbar-logo.svg",
+    "asset": "iclr.svg",
+    "sha256": "be41923359125fe394df6a4843a739166fa41575de964dc1c1d9b1eedc149d93"
+  },
+  {
+    "conference": "ICML",
+    "description": "官网网站图标内嵌的原始 PNG",
+    "website": "https://icml.cc/Conferences/2026",
+    "source": "https://icml.cc/favicon.ico",
+    "asset": "icml.png",
+    "sha256": "ce814dbf5abe4941808fdba63ee570fbbba56f23aec0727567a4eeb5f30497d0"
+  },
+  {
+    "conference": "NeurIPS",
+    "description": "官网导航 SVG 的图形组 cvpage2_top",
+    "website": "https://neurips.cc/Conferences/2026",
+    "source": "https://neurips.cc/static/core/img/neurips-navbar-logo.svg",
+    "asset": "neurips.svg",
+    "sha256": "d7aa8ec7d2b7d62cd0d0c7298900a0fadf40b7b245d5900587d5e302711c3569"
+  },
+  {
+    "conference": "EMNLP",
+    "description": "2026 官方素材包的布达佩斯桥梁图形",
+    "website": "https://2026.emnlp.org/exhibitors_kit/#emnlp-logos",
+    "source": "https://drive.usercontent.google.com/download?id=19r8mMvcVj1jjhz4Zjj_QdkRFTXtHjzUz&export=download",
+    "asset": "emnlp.png",
+    "sha256": "8f700e70bc3da20f70c5b0d4bb358be29a58c8998bc738417337c610c47d4130"
+  },
+  {
+    "conference": "ACL",
+    "description": "ACL 2026 官网的协会标识",
+    "website": "https://2026.aclweb.org/",
+    "source": "https://2026.aclweb.org/assets/images/acl-plain-logo.png",
+    "asset": "acl.png",
+    "sha256": "860e5ca2c5fbb0fe7b1ee371dd2536e83427e93471694a3f30639e98b6557171"
+  },
+  {
+    "conference": "COLM",
+    "description": "官网导航字标",
+    "website": "https://colm.cc/Conferences/2026",
+    "source": "https://colm.cc/static/core/img/colm-navbar-logo.svg",
+    "asset": "colm.svg",
+    "sha256": "04b64750c978b06d94bae8500d84b9f88c49a66b52d5d6ef01048eb47e9dc9de"
+  },
+  {
+    "conference": "CVPR",
+    "description": "2026 官网托管的 AVA-Bench 幻灯片首页会标中的丹佛山峰",
+    "website": "https://cvpr.thecvf.com/Conferences/2026",
+    "source": "https://cvpr.thecvf.com/media/cvpr-2026/Slides/36378.pdf#page=1",
+    "asset": "cvpr.jpg",
+    "sha256": "e1866ca8c2725a6f7a2ef1e831088dc4fa31d51e452e172817ca2db43860c476"
+  }
+]
