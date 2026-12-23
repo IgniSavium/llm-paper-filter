@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from openreview import local_reading as reading
+from openreview.local_reading import runner as reading
 
 
 class ReadingTests(unittest.TestCase):
@@ -15,7 +15,7 @@ class ReadingTests(unittest.TestCase):
         papers[0]['official_url'] = 'official'
         report = dict(metadata=dict(conference='NeurIPS', conference_year=2026,
                                     paper_status='accepted'), hits_zh=papers)
-        with patch.object(reading, 'load_completed_report', return_value={'hits_zh': report}):
+        with patch('openreview.local_reading.selection.load_completed_report', return_value={'hits_zh': report}):
             self.assertEqual(reading.selected_papers(Path('.'), 'NeurIPS_2026'),
                              {'0': 'official', '1': 'forum', '2': 'forum'})
 

@@ -12,9 +12,9 @@ import tempfile
 import time
 
 from daily_arxiv.filtering.pipeline import write_json
-from daily_arxiv.filtering.prompts import CATEGORIES
-from daily_arxiv.reporting.artifacts import file_digest, load_completed_report
+from daily_arxiv.reporting.artifacts import file_digest
 from openreview.fetching import BASE_DIR
+from .selection import TOP_RATED, reading_list
 
 MODEL = 'gpt-6.3-astra'
 EFFORT = {'authors': 'medium', 'explanation': 'high'}
@@ -22,24 +22,8 @@ PROMPTS = BASE_DIR / 'prompts'
 
 
 def selected_papers(runs, corpus):
-    match = re.fullmatch(r'(ICLR|NeurIPS|ICML)_(\d{4})', corpus)
-    if not match:
-        raise ValueError('Expected a conference and year, e.g. NeurIPS_2026')
-    day = f'{match[2]}-01-01'
-    report = load_completed_report(runs / 'gpt-6-luna_runs' / corpus, day)['hits_zh']
-    meta = report['metadata']
-    if (meta['paper_status'] != 'accepted' or meta['conference'] != match[1]
-            or meta['conference_year'] != int(match[2])):
-        raise ValueError('Expected a matching accepted conference report')
-    selected = {}
-    for paper in report['hits_zh']:
-        if not any(paper['eval']['scores'][c] == 5 for c in CATEGORIES):
-            continue
-        key = paper['openreview_id']
-        if not re.fullmatch(r'[A-Za-z0-9_-]+', key) or key in selected:
-            raise ValueError('Invalid or duplicate forum ID')
-        selected[key] = paper.get('official_url') or paper['url']
-    return selected
+    return {key: paper.get('official_url') or paper['url']
+            for key, paper in reading_list(runs, corpus).items()}
 
 
 def make_prompt(template, pdf, url):
@@ -174,6 +158,8 @@ def main():
     parser.add_argument('--fast', action='store_true', help='Request priority service')
     parser.add_argument('--watch', action='store_true', help='Wait for missing PDFs and retry failures')
     args = parser.parse_args()
+    if args.corpus == TOP_RATED and args.pdf_dir is None:
+        args.pdf_dir = BASE_DIR / 'runs' / 'local_reading' / TOP_RATED / 'papers'
     if args.workers < 1 or (not args.list and not args.pdf_dir):
         parser.error('Use positive --workers and specify --pdf-dir unless listing')
     return run(args)
