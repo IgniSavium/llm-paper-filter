@@ -115,6 +115,13 @@ python -m daily_arxiv.reporting.site --update-openreview
 
 See [OpenReview usage](openreview/README.md) for years, snapshots and access errors.
 
+### Optional local reading
+
+After choosing papers, you can [build a personal reading library](docs/local-reading.md)
+with full PDFs and Chinese notes for a browser or VS Code. You can also select
+ICLR 2027 papers by reviewer scores across all research areas. The library
+and its generated notes stay on your computer and are excluded from GitHub Pages.
+
 ## Daily updates and website
 
 ```bash

@@ -32,11 +32,14 @@ accepted run. Identical titles and abstracts retain their translations. Set
 conference readers after the refresh. The submission page redirects to the
 accepted reader.
 
-## Local paper explanations and author biographies
+## Local reading
 
-[Local reading guide](../docs/local-reading.md) covers the two Markdown
-prompts, PDF layout, parallel execution and resuming interrupted jobs. The
-Pages exporter only reads conference reports and statistics.
+An accepted report can also serve as the starting point for a personal
+reading list. Choose papers by research interest or use public reviewer
+scores for ICLR 2027. The [local reading guide](../docs/local-reading.md)
+covers PDF preparation, Markdown explanations, optional author biographies
+and offline reading in VS Code or a browser. These steps run independently
+of the schedule and GitHub Pages export.
 
 ## Screen submissions before acceptance
 
