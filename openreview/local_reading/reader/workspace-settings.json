@@ -1,0 +1,10 @@
+{
+  "workbench.editorAssociations": {
+    "*.md": "vscode.markdown.preview.editor",
+    "*.pdf": "vscode.pdfPreview"
+  },
+  "markdown.preview.openMarkdownLinks": "inPreview",
+  "markdown.math.enabled": true,
+  "markdown.preview.fontSize": 16,
+  "markdown.preview.lineHeight": 1.65
+}

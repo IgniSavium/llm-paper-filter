@@ -1,0 +1,17 @@
+{
+  "name": "offline-readers",
+  "private": true,
+  "scripts": {
+    "package": "node -e \"require('fs').mkdirSync('../../runs/offline-readers',{recursive:true})\" && cd ext && vsce package --no-dependencies --allow-missing-repository --skip-license --out ../../../runs/offline-readers/Paper-Library.vsix",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@vscode/markdown-it-katex": "^1.1.2",
+    "@vscode/vsce": "^4.1.1",
+    "katex": "^0.16.47",
+    "markdown-it": "^15.1.1"
+  }
+}

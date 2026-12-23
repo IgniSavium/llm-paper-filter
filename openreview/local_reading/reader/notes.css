@@ -1,0 +1,114 @@
+:root {
+  color-scheme: light dark;
+  --bg: #fafaf7;
+  --ink: #203236;
+  --link: #076857;
+  --line: #d6e0db;
+  --soft: #edf2ef;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #181d20;
+    --ink: #e6eeec;
+    --link: #8cd7c4;
+    --line: #465451;
+    --soft: #23302e;
+  }
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font:
+    17px/1.88 'Segoe UI',
+    'Microsoft YaHei',
+    system-ui,
+    sans-serif;
+  overflow-wrap: anywhere;
+}
+main {
+  max-width: 825px;
+  padding: 25px 6vw 80px;
+  margin: auto;
+}
+nav {
+  color: var(--link);
+  font-size: 14px;
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  flex-wrap: wrap;
+  padding: 0 0 16px;
+  border-bottom: 1px solid var(--line);
+}
+nav strong {
+  margin-right: auto;
+}
+h1,
+h2,
+h3,
+h4 {
+  line-height: 1.45;
+  margin: 1.5em 0 0.55em;
+}
+h1 {
+  font-size: 1.75em;
+}
+h2 {
+  font-size: 1.38em;
+}
+h3 {
+  font-size: 1.16em;
+}
+a {
+  color: var(--link);
+  text-underline-offset: 4px;
+}
+hr {
+  border: 0;
+  border-top: 1px solid var(--line);
+  margin: 32px 0;
+}
+code {
+  background: var(--soft);
+  border-radius: 4px;
+  padding: 0.12em 0.28em;
+}
+pre,
+blockquote {
+  background: var(--soft);
+  margin: 1em 0;
+  padding: 12px 20px;
+  overflow: auto;
+}
+blockquote {
+  border-left: 3px solid var(--link);
+}
+table {
+  border-collapse: collapse;
+  display: block;
+  overflow: auto;
+  font-size: 0.92em;
+}
+th,
+td {
+  padding: 8px 13px;
+  border: 1px solid var(--line);
+}
+th {
+  background: var(--soft);
+}
+.katex-display {
+  overflow: auto;
+  padding: 8px 0;
+}
+body .katex {
+  font-size: 1.08em;
+}
+ul,
+ol {
+  padding-left: 1.6em;
+}
+li {
+  margin: 0.4em 0;
+}

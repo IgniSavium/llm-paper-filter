@@ -42,3 +42,7 @@ keys.json
 .vscode/
 .idea/
 .DS_Store
+
+# Local Paper Library dependencies and builds
+node_modules/
+*.vsix

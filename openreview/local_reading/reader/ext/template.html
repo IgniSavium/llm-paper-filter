@@ -1,0 +1,671 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none';"
+    />
+    <title>离线论文库</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #fafaf7;
+        --ink: #182e32;
+        --mut: #52676b;
+        --rule: #d9e1de;
+        --a: #076857;
+        --tint: #deefe8;
+        --b: #56469b;
+        --blue: #eeeafa;
+        --card: #fff;
+        --fav: #b16a0a;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #171b1e;
+          --ink: #eff4f3;
+          --mut: #aab8bc;
+          --rule: #364045;
+          --a: #85ddc4;
+          --tint: #193d36;
+          --b: #c5b8ff;
+          --blue: #332f4d;
+          --card: #20272b;
+          --fav: #ffc26d;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        padding: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          15px/1.5 'Segoe UI',
+          'Microsoft YaHei',
+          system-ui,
+          sans-serif;
+      }
+      main {
+        max-width: 1152px;
+        margin: auto;
+        padding: 30px 4% 60px;
+      }
+      header,
+      .row,
+      .links,
+      .bar,
+      .controls,
+      .meta,
+      .tags,
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      header,
+      .bar {
+        justify-content: space-between;
+        flex-wrap: wrap;
+      }
+      .brand {
+        font-size: 13px;
+        color: var(--a);
+        letter-spacing: 0.1em;
+        font-weight: 650;
+      }
+      .brand svg {
+        width: 25px;
+        height: 25px;
+      }
+      svg {
+        width: 16px;
+        height: 16px;
+        flex: none;
+      }
+      h1 {
+        font-size: clamp(32px, 4vw, 44px);
+        line-height: 1.15;
+        letter-spacing: -0.035em;
+        margin: 13px 0 10px;
+        font-weight: 680;
+      }
+      h1 span {
+        color: var(--a);
+        font-weight: 400;
+      }
+      p {
+        margin: 4px 0;
+      }
+      .sub,
+      .id,
+      .people,
+      small {
+        color: var(--mut);
+      }
+      .sub {
+        font-size: 14px;
+      }
+      .tools {
+        position: sticky;
+        top: 0;
+        padding: 16px 0 9px;
+        background: var(--bg);
+        border-bottom: 1px solid var(--rule);
+        z-index: 2;
+      }
+      input,
+      select,
+      button,
+      a {
+        font: inherit;
+        color: inherit;
+      }
+      input,
+      select,
+      button,
+      .links a {
+        border: 1px solid var(--rule);
+        border-radius: 8px;
+        background: var(--card);
+        padding: 8px 12px;
+        min-width: 0;
+      }
+      button,
+      select,
+      .links a {
+        cursor: pointer;
+        white-space: nowrap;
+      }
+      select {
+        font-size: 13px;
+        max-width: 100%;
+      }
+      input {
+        width: 100%;
+        padding-left: 39px;
+        font-size: 15px;
+        height: 43px;
+      }
+      .search {
+        position: relative;
+        flex: 1;
+      }
+      .search svg {
+        position: absolute;
+        left: 14px;
+        top: 13px;
+        color: var(--mut);
+      }
+      .tags {
+        gap: 5px;
+        flex-wrap: wrap;
+      }
+      .bar {
+        margin-top: 12px;
+      }
+      .tags button {
+        font-size: 13px;
+        border: 0;
+        color: var(--mut);
+        padding: 6px 10px;
+        background: none;
+        font-weight: 500;
+      }
+      .tags button[aria-pressed='true'] {
+        color: var(--bg);
+        background: var(--ink);
+      }
+      .tags button:hover,
+      .links a:hover,
+      button:hover {
+        color: var(--a);
+        background: var(--tint);
+      }
+      .tags b {
+        font-size: 12px;
+        margin-left: 5px;
+        opacity: 0.85;
+        font-variant-numeric: tabular-nums;
+      }
+      #total {
+        font-size: 13px;
+        color: var(--mut);
+      }
+      article {
+        padding: 21px 0;
+        border-bottom: 1px solid var(--rule);
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        column-gap: 20px;
+        align-items: center;
+      }
+      h2 {
+        margin: 6px 0 4px;
+        line-height: 1.38;
+        font-size: 17px;
+        font-weight: 635;
+        letter-spacing: -0.012em;
+        overflow-wrap: anywhere;
+      }
+      .zh {
+        font-size: 14px;
+        color: var(--mut);
+      }
+      .people {
+        font-size: 13px;
+        overflow-wrap: anywhere;
+      }
+      .meta {
+        font-size: 12px;
+        gap: 7px;
+        flex-wrap: wrap;
+      }
+      .id {
+        font:
+          12px Consolas,
+          monospace;
+      }
+      .meta span {
+        border-radius: 5px;
+        padding: 2px 7px;
+        background: var(--card);
+        color: var(--mut);
+      }
+      .meta .m {
+        background: var(--tint);
+        color: var(--a);
+      }
+      .meta .c {
+        background: var(--blue);
+        color: var(--b);
+      }
+      .links {
+        gap: 7px;
+        flex-wrap: wrap;
+      }
+      .links a {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 13px;
+        text-decoration: none;
+        font-weight: 550;
+        padding: 7px 10px;
+      }
+      .links a.primary {
+        color: var(--a);
+        border-color: var(--a);
+      }
+      .star {
+        padding: 0;
+        color: var(--mut);
+        display: grid;
+        place-items: center;
+        width: 25px;
+        height: 25px;
+        border: 0;
+        background: none;
+      }
+      .star[aria-pressed='true'] {
+        color: var(--fav);
+      }
+      .star[aria-pressed='true'] svg {
+        fill: currentColor;
+      }
+      .star svg {
+        width: 18px;
+        height: 18px;
+      }
+      #empty {
+        text-align: center;
+        padding: 45px 0;
+        color: var(--mut);
+      }
+      [hidden] {
+        display: none !important;
+      }
+      #tip {
+        margin-top: 20px;
+        color: var(--mut);
+        font-size: 13px;
+      }
+      @media (max-width: 870px) {
+        main {
+          padding: 20px 18px 45px;
+        }
+        article {
+          grid-template-columns: 1fr;
+          gap: 9px;
+          padding: 16px 0;
+        }
+        .tags button {
+          padding: 5px 7px;
+        }
+        .tags {
+          gap: 1px;
+        }
+        .controls {
+          flex-wrap: wrap;
+        }
+        .search {
+          flex-basis: 260px;
+        }
+        .bar {
+          gap: 4px;
+        }
+        .meta {
+          gap: 4px;
+        }
+        h2 {
+          font-size: 16px;
+        }
+        .links a {
+          padding: 6px 9px;
+        }
+      }
+      @media (max-width: 510px) {
+        main {
+          padding: 15px 12px;
+        }
+        .controls {
+          gap: 6px;
+        }
+        .tools {
+          padding-top: 10px;
+        }
+        .meta span {
+          padding: 2px 4px;
+        }
+        .tags button {
+          font-size: 12px;
+        }
+        .links {
+          gap: 6px;
+        }
+        .links a {
+          font-size: 12px;
+        }
+        h2 {
+          font-size: 15px;
+        }
+        .id {
+          font-size: 11px;
+        }
+      }
+      @media (max-height: 490px) {
+        .tools {
+          position: static;
+        }
+      }
+      body.vscode-dark,
+      body.vscode-high-contrast {
+        color-scheme: dark;
+        --bg: #181d20;
+        --ink: #eff4f3;
+        --mut: #afbdc1;
+        --rule: #364045;
+        --a: #85ddc4;
+        --tint: #193d36;
+        --b: #c5b8ff;
+        --blue: #332f4d;
+        --card: #20272b;
+        --fav: #ffc26d;
+      }
+      article {
+        scroll-margin-top: 155px;
+      }
+      @media (max-width: 620px) {
+        .tags {
+          gap: 3px;
+        }
+        .tags button {
+          padding: 4px 5px;
+          font-size: 12px;
+        }
+        .tags b {
+          margin-left: 3px;
+        }
+        .tools {
+          padding-top: 9px;
+        }
+        .bar {
+          margin-top: 7px;
+        }
+        #total {
+          font-size: 12px;
+        }
+        .sub {
+          font-size: 13px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div class="brand">
+          <svg viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M2 4l11 4 11-4v16l-11 4-11-4zM13 8v16M6 1l7 3 7-3" /></svg
+          >离线论文库
+        </div>
+        <select id="mode" aria-label="打开讲解和作者简介的方式"></select>
+      </header>
+      <h1 id="name"></h1>
+      <p class="sub" id="stats"></p>
+      <p class="sub" id="note"></p>
+      <div class="tools">
+        <div class="controls">
+          <div class="search">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="10" cy="10" r="7" />
+              <path d="M15 15l6 6" /></svg
+            ><input
+              type="search"
+              id="search"
+              aria-label="搜索论文"
+              placeholder="搜索中英文标题、作者或 OpenReview ID"
+            />
+          </div>
+          <select id="sort" aria-label="排序与筛选">
+            <option value="">原始顺序</option>
+            <option value="az">标题 A–Z</option>
+            <option value="sum">总分从高到低</option>
+          </select>
+        </div>
+        <div class="bar">
+          <div id="tags" class="tags"></div>
+          <div id="total" role="status"></div>
+        </div>
+      </div>
+      <p id="tip" hidden></p>
+      <section id="list"></section>
+      <div id="empty" hidden>没有符合条件的论文。 <button id="clear">清除筛选</button></div>
+    </main>
+    <!-- prettier-ignore -->
+    <script type="application/json" id="papers-data">@@DATA@@</script>
+    <script>
+      const $ = (id) => document.getElementById(id),
+        api = typeof acquireVsCodeApi === 'function' ? acquireVsCodeApi() : null;
+      const { name, rows, stars, collection } = JSON.parse($('papers-data').textContent);
+      const rated = name === 'ICLR 2027' && collection === 'top-rated';
+      const el = (tag, cls = '', text = '') => {
+        const n = document.createElement(tag);
+        n.className = cls;
+        n.textContent = text;
+        return n;
+      };
+      const shapes = {
+        star: 'M12 2.8l3 6 6.7 1-4.9 4.7 1.2 6.7-6-3.2-6 3.2 1.2-6.7-4.9-4.7 6.7-1z',
+        pdf: 'M5 2h9l5 5v15H5z M14 2v6h5 M9 13h6 M9 17h5',
+        explanation: 'M2 4q6-2 10 2 4-4 10-2v15q-6-2-10 2-4-4-10-2z M12 6v15',
+        authors: 'M9 3a4 4 0 1 0 .01 0 M2 21v-2a7 6 0 0 1 14 0v2 M16 4a4 4 0 0 1 0 7 M18 14q4 1 4 7',
+      };
+      function icon(k) {
+        const box = el('span');
+        box.innerHTML =
+          '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="' +
+          shapes[k] +
+          '"/></svg>';
+        return box.firstChild;
+      }
+      document.title = name + ' · 离线论文库';
+      $('name').append(name.split(' ')[0] + ' ', el('span', '', name.split(' ')[1]));
+      const count = (fn) => rows.filter(fn).length,
+        full = count((r) => r.full),
+        bios = count((r) => r.bio);
+      $('stats').textContent =
+        rows.length +
+        ' 篇录用论文　·　' +
+        full +
+        ' 份全文　·　' +
+        full +
+        ' 篇讲解　·　' +
+        bios +
+        ' 篇作者简介';
+      $('note').textContent =
+        full < rows.length ? rows.length - full + ' 篇仅有署名摘录和作者简介。' : '';
+      if (!rows.some((r) => r.by)) $('search').placeholder = '搜索中英文标题或 OpenReview ID';
+      for (const [k, t] of [
+        ['preview', api ? 'Markdown 预览' : '网页预览'],
+        ['source', api ? 'Markdown 源文件' : 'Markdown 文件'],
+      ])
+        $('mode').add(new Option(t, k));
+      if (rated) {
+        document.title = 'ICLR 2027 · Top Rated';
+        $('name').append(' · 高分论文');
+        $('stats').textContent = rows.length + ' 篇录用论文　·　' + full + ' 份全文与中文讲解';
+        $('note').textContent = '按评审评分分组。录用状态以会议决定为准，匿名稿可能仍标有在审。';
+        $('search').placeholder = '搜中英文标题、投稿号或 OpenReview ID';
+        $('sort').options[0].text = '评分分组';
+        $('sort').options[2].text = '评审均分从高到低';
+        $('sort').add(new Option('投稿号从小到大', 'number'));
+      }
+      const key = 'papers.v1.' + name + (rated ? '.top-rated' : '');
+      let saved = stars || [];
+      if (!api)
+        try {
+          saved = JSON.parse(localStorage.getItem(key) || '[]');
+        } catch {}
+      const fav = new Set(saved);
+      let active = 'all';
+      const tests = rated
+        ? {
+            all: (r) => true,
+            s444: (r) => r.scores === '444',
+            s4443: (r) => r.scores === '4443',
+            s44: (r) => r.scores === '44',
+            fav: (r) => fav.has(r.id),
+          }
+        : {
+            all: (r) => true,
+            m: (r) => r.m === 5,
+            c: (r) => r.c === 5,
+            both: (r) => r.m === 5 && r.c === 5,
+            fav: (r) => fav.has(r.id),
+          };
+      if (rated && !rows.some((r) => r.scores === '44')) delete tests.s44;
+      if (full < rows.length) tests.missing = (r) => !r.full;
+      const tabs = Object.entries(tests).map(([k, test]) => {
+        const btn = el(
+          'button',
+          '',
+          {
+            all: '全部',
+            s444: '444',
+            s4443: '4443',
+            s44: '44 · 可选',
+            m: 'MechInterp 5',
+            c: 'CompGen 5',
+            both: '双 5 分',
+            fav: '星标',
+            missing: '缺全文',
+          }[k],
+        );
+        btn.dataset.tab = k;
+        btn.onclick = () => {
+          active = k;
+          draw();
+        };
+        const n = el('b');
+        btn.append(n);
+        $('tags').append(btn);
+        return { k, test, btn, n };
+      });
+      function entry(r, i) {
+        const art = el('article'),
+          info = el('div'),
+          meta = el('div', 'meta'),
+          links = el('div', 'links'),
+          star = el('button', 'star');
+        art.id = 'paper-' + r.id;
+        star.append(icon('star'));
+        star.title = '切换星标';
+        star.setAttribute('aria-label', '星标 ' + r.title);
+        star.setAttribute('aria-pressed', fav.has(r.id));
+        star.onclick = () => {
+          const on = !fav.has(r.id);
+          if (on) fav.add(r.id);
+          else fav.delete(r.id);
+          star.setAttribute('aria-pressed', on);
+          if (api) api.postMessage({ id: r.id, kind: 'star', on });
+          else
+            try {
+              localStorage.setItem(key, JSON.stringify([...fav]));
+            } catch {
+              $('tip').hidden = false;
+              $('tip').textContent = '浏览器未允许保存星标，关闭页面后会丢失。';
+            }
+          update(false);
+        };
+        if (rated) {
+          meta.append(
+            star,
+            el('span', 'm', r.scores.split('').join(' · ')),
+            el('span', 'c', '均分 ' + r.mean.toFixed(2)),
+            el('span', '', '置信度 ' + r.confidence),
+            el('div', 'id', '#' + r.number + ' · ' + r.id),
+          );
+        } else
+          meta.append(
+            star,
+            el('span', r.m === 5 ? 'm' : '', 'MechInterp ' + r.m),
+            el('span', r.c === 5 ? 'c' : '', 'CompGen ' + r.c),
+            el('div', 'id', String(i + 1).padStart(3, '0') + ' · ' + r.id),
+          );
+        info.append(meta, el('h2', '', r.title), el('p', 'zh', rated ? r.translation : r.zh));
+        if (r.by) info.append(el('p', 'people', r.by));
+        function link(kind, label, file) {
+          const a = el('a', kind === 'explanation' ? 'primary' : '');
+          a.append(icon(kind), label);
+          a.dataset.kind = kind;
+          a.href = 'papers/' + r.id + '/' + file;
+          a.target = '_blank';
+          a.rel = 'noopener';
+          if (api)
+            a.onclick = (e) => {
+              e.preventDefault();
+              api.postMessage({ kind, id: r.id, source: $('mode').value === 'source' });
+            };
+          links.append(a);
+        }
+        link('pdf', r.full ? 'PDF' : '署名摘录', r.full ? r.id + '.pdf' : 'byline-excerpt.pdf');
+        if (r.full) link('explanation', '讲解', 'explanation.html');
+        if (r.bio) link('authors', '作者简介', 'authors.html');
+        art.append(info, links);
+        return { r, art, text: [r.id, r.title, r.zh, r.by, r.number].join(' ').toLowerCase() };
+      }
+      const items = rows.map(entry);
+      function update(top = true) {
+        const words = $('search').value.trim().toLowerCase().split(/\s+/);
+        let n = 0;
+        for (const a of items) {
+          const pass = tests[active](a.r) && words.every((w) => a.text.includes(w));
+          a.art.hidden = !pass;
+          if (pass) n++;
+        }
+        for (const { k, test, btn, n } of tabs) {
+          btn.setAttribute('aria-pressed', k === active);
+          n.textContent = count(test);
+        }
+        $('total').textContent = n + ' / ' + rows.length + ' 篇';
+        $('empty').hidden = n !== 0;
+        if (top) window.scrollTo(0, 0);
+      }
+      function draw() {
+        update();
+      }
+      $('list').append(...items.map((x) => x.art));
+      $('sort').onchange = () => {
+        const v = $('sort').value;
+        const ordered = items.slice();
+        if (v === 'az') ordered.sort((a, b) => a.r.title.localeCompare(b.r.title, 'en'));
+        if (v === 'sum')
+          ordered.sort((a, b) =>
+            rated
+              ? b.r.mean - a.r.mean || b.r.scores.length - a.r.scores.length
+              : b.r.m + b.r.c - a.r.m - a.r.c,
+          );
+        if (v === 'number') ordered.sort((a, b) => a.r.number - b.r.number);
+        $('list').replaceChildren(...ordered.map((x) => x.art));
+        draw();
+      };
+      $('mode').onchange = () => {
+        if (!api)
+          for (const a of document.querySelectorAll('a[data-kind]:not([data-kind=pdf])'))
+            a.href = a.href.replace(/\.(html|md)$/, $('mode').value === 'source' ? '.md' : '.html');
+      };
+      $('search').oninput = draw;
+      $('clear').onclick = () => {
+        active = 'all';
+        $('search').value = '';
+        draw();
+      };
+      draw();
+    </script>
+  </body>
+</html>

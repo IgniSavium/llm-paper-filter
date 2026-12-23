@@ -10,6 +10,24 @@ from daily_arxiv.filtering.pipeline import save_reports
 
 
 class ConferenceSiteTests(unittest.TestCase):
+    def test_local_reading_artifacts_are_excluded_from_pages(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.corpus(root, 'ICLR_2027', [(5, 1, 1, 1)])
+            for name in ('local_reading/ICLR_2027_top_rated/papers/id/explanation.md',
+                         'offline-readers/dist/ICLR_2027-Offline.zip', 'offline-readers/Paper-Library.vsix'):
+                private = root / 'runs' / name
+                private.parent.mkdir(parents=True, exist_ok=True)
+                private.write_text('private reading material')
+            output = root / 'site'
+            section = export_openreview(root, output)
+            self.assertIn('ICLR 2027', section)
+            self.assertNotIn('top_rated', section)
+            for path in output.rglob('*'):
+                if path.is_file():
+                    self.assertNotIn(path.suffix, ('.md', '.zip', '.vsix', '.pdf'))
+                    self.assertNotIn(b'private reading material', path.read_bytes())
+
     def test_acceptances_replace_submission_archive_and_keep_old_links(self):
         from openreview.analyze_direction_counts import collect
         with tempfile.TemporaryDirectory() as tmp:

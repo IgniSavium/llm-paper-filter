@@ -1,0 +1,35 @@
+{
+  "name": "offline-paper-shelf",
+  "version": "1.1.2",
+  "displayName": "Paper Library · 离线论文库",
+  "publisher": "local-paper-tools",
+  "description": "Open local conference indexes, PDFs and Markdown previews in VS Code.",
+  "engines": {
+    "vscode": "^1.120.0"
+  },
+  "main": "./extension.js",
+  "extensionKind": [
+    "ui"
+  ],
+  "categories": [
+    "Other"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "command": "offlinePapers.open",
+        "title": "Open Index · 打开离线论文库",
+        "category": "Paper Library"
+      }
+    ],
+    "menus": {
+      "explorer/context": [
+        {
+          "command": "offlinePapers.open",
+          "when": "resourceFilename == index.html && resourceScheme == file",
+          "group": "navigation@1"
+        }
+      ]
+    }
+  }
+}
