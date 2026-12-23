@@ -207,11 +207,7 @@ def main(argv=None):
     papers, date, source_metadata = load_filter_input(args)
     conference = source_metadata.get('source') == 'openreview'
     args.threshold = (args.threshold if args.threshold is not None else 4) if conference else 5
-    if conference:
-        from daily_arxiv.filtering.prompts import CONFERENCE_PROMPT_SHA256, LEGACY_CATEGORIES
-        source_metadata.update(filter_prompt_sha256=CONFERENCE_PROMPT_SHA256,
-                               filter_categories=list(LEGACY_CATEGORIES))
-    else:
+    if not conference:
         from daily_arxiv.filtering.authors import AUTHOR_CONTRACT
         source_metadata['author_analysis_contract'] = AUTHOR_CONTRACT
     input_digest = paper_info_digest(papers)
@@ -228,13 +224,8 @@ def main(argv=None):
             client = CodexClient(args.codex_bin, args.reasoning_effort, args.timeout, args.max_retries,
                                  model=args.model)
             client.check_login()
-            if conference:
-                from daily_arxiv.filtering.prompts import CONFERENCE_SYSTEM_PROMPT, LEGACY_CATEGORIES
-                client.evaluation_prompt = CONFERENCE_SYSTEM_PROMPT
-                client.scoring_categories = LEGACY_CATEGORIES
-            else:
-                client.evaluation_prompt = SYSTEM_PROMPT
-                client.scoring_categories = CATEGORIES
+            client.evaluation_prompt = SYSTEM_PROMPT
+            client.scoring_categories = CATEGORIES
         papers, translated = run_filter(papers, client, cache_dir, args.threshold,
                                         args.batch_size, args.translation_batch_size, args.workers, prior=prior,
                                         daily=not conference)

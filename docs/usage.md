@@ -41,9 +41,9 @@ results. Increase it if a requested date exceeds the default limit.
 
 ## Scoring and translation
 
-New daily arXiv runs receive two independent scores in `eval.scores`:
-`MechInterp` and `CompGen`. Conference runs and historical daily reports retain
-their four-direction rubric.
+New daily arXiv and conference runs score only `MechInterp` and `CompGen`
+in `eval.scores`. The translation cutoff is 5 for daily runs and 4 by default
+for conferences. Completed historical reports retain their original scores.
 
 | Score | Interpretation |
 | --- | --- |

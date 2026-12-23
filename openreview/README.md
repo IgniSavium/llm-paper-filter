@@ -1,8 +1,9 @@
 # OpenReview conference papers
 
 Fetch public **accepted main-track** papers from ICML, NeurIPS and ICLR, then
-reuse the daily arXiv scoring prompt, per-direction threshold, translation,
-inference caches and bilingual HTML reader. No extra dependency is needed.
+score MechInterp and CompGen with the daily arXiv prompt. A score of 4 or 5
+in either direction qualifies for translation. Both workflows use the same
+translation pipeline, inference cache format and bilingual HTML reader. No extra dependency is needed.
 
 Also supports **public active submissions** with `--paper_status submitted`.
 The default remains `--paper_status accepted`.

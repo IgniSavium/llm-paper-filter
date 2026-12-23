@@ -66,7 +66,8 @@ historical daily exports retain their original four-direction scores, filters,
 and archive counts. Published historical pages stay intact until their saved
 results or conference tags change. The homepage keeps Reasoning / Systems in a collapsed
 section for paused research interests.
-Conference scoring remains unchanged.
+New conference runs use the same two research directions, with a threshold of 4.
+Previously completed reports keep their original scores.
 
 Daily cards link to the OpenReview forum for a unique match in local accepted
 main-track snapshots under `openreview/paper_info/`, including papers outside

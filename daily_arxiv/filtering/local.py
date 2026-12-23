@@ -174,10 +174,6 @@ def main(argv=None, default_model_path='./weights/Llama-3.3-70B-Instruct', defau
     papers, date, metadata = load_filter_input(args)
     conference = metadata.get('source') == 'openreview'
     args.threshold = (args.threshold if args.threshold is not None else 4) if conference else 5
-    if conference:
-        from daily_arxiv.filtering.prompts import CONFERENCE_PROMPT_SHA256, LEGACY_CATEGORIES
-        metadata.update(filter_prompt_sha256=CONFERENCE_PROMPT_SHA256,
-                        filter_categories=list(LEGACY_CATEGORIES))
     digest = paper_info_digest(papers)
     if reuse_completed_input(args.save_dir, date, papers, minimum_threshold=None if conference else 5):
         return
@@ -187,10 +183,6 @@ def main(argv=None, default_model_path='./weights/Llama-3.3-70B-Instruct', defau
             args.threshold = completed_date_threshold(args.save_dir, date, args.threshold)
         prior = prior_paper_results(args.save_dir, papers)
         client = create_client(args) if needs_inference(papers, prior, args.threshold) else None
-        if conference and client is not None:
-            from daily_arxiv.filtering.prompts import CONFERENCE_SYSTEM_PROMPT, LEGACY_CATEGORIES
-            client.evaluation_prompt = CONFERENCE_SYSTEM_PROMPT
-            client.scoring_categories = LEGACY_CATEGORIES
         papers, translated = run_filter(papers, client, args.cache_dir or args.save_dir / '.local_cache',
                                         args.threshold, args.batch_size, args.translation_batch_size,
                                         workers=1, prior=prior, daily=not conference)  # Serialize access to the local GPU engine.

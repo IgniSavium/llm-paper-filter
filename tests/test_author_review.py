@@ -9,8 +9,8 @@ from unittest.mock import patch
 from daily_arxiv.filtering.authors import (
     enrich_authors, validate_author_analysis, author_schema, AUTHOR_TEXT_LIMITS, derive_priority, normalize_author_response, AUTHOR_PROMPT,
 )
-from daily_arxiv.filtering import codex
-from daily_arxiv.filtering.pipeline import run_filter, result_schema
+from daily_arxiv.filtering import codex, local
+from daily_arxiv.filtering.pipeline import run_filter, result_schema, needs_inference
 from daily_arxiv.filtering.prompts import CATEGORIES, SYSTEM_PROMPT, CONFERENCE_SYSTEM_PROMPT
 from daily_arxiv.fetching.snapshots import paper_info_digest, save_snapshot
 from daily_arxiv.reporting.artifacts import content_key, load_completed_report
@@ -75,20 +75,43 @@ class AuthorReviewTests(unittest.TestCase):
         self.paper = dict(title='Features', abstract='A study of features.',
                           url='https://arxiv.org/abs/2610.00001v1', authors=['Author'])
 
-    def test_two_direction_daily_rubric_and_legacy_conference_rubric(self):
+    def test_two_direction_daily_and_conference_rubric(self):
         self.assertEqual(CATEGORIES, ('MechInterp', 'CompGen'))
         self.assertNotIn('3. Reasoning', SYSTEM_PROMPT)
         self.assertNotIn('4. Systems', SYSTEM_PROMPT)
-        self.assertIn('3. Reasoning', CONFERENCE_SYSTEM_PROMPT)
+        self.assertEqual(SYSTEM_PROMPT, CONFERENCE_SYSTEM_PROMPT)
         self.assertEqual(set(result_schema()['properties']['results']['items']['properties']['scores']['required']), set(CATEGORIES))
 
-    def test_daily_projects_legacy_scores_before_selecting_hits(self):
+    def test_new_conference_runs_use_daily_prompt_without_daily_author_review(self):
+        day = '2026-01-01'
+        source = save_snapshot([self.paper], day, self.root / 'inputs', source='openreview',
+                               metadata_extra=dict(conference='NeurIPS', conference_year=2026,
+                                                   paper_status='accepted', track='workshop'))
+        for module, factory in [(codex, 'CodexClient'), (local, 'create_client')]:
+            with self.subTest(factory=factory):
+                client = FakeClient()
+                target = self.root / factory
+                with patch.object(module, factory, return_value=client):
+                    module.main(['--input_json', str(source), '--save_dir', str(target)])
+                self.assertEqual(client.calls[0][0], SYSTEM_PROMPT)
+                self.assertEqual(getattr(client, 'scoring_categories', CATEGORIES), CATEGORIES)
+                self.assertEqual(client.lookups, [])
+                report = load_completed_report(target, day)['hits_zh']
+                self.assertEqual(report['metadata']['filter_categories'], list(CATEGORIES))
+                self.assertEqual(report['metadata']['threshold_used'], 4)
+                self.assertEqual(len(report['hits_zh']), 1)
+
+    def test_both_workflows_project_legacy_scores_before_selecting_hits(self):
         row = dict(self.paper, eval=dict(scores=dict(MechInterp=1, CompGen=1, Reasoning=5, Systems=5), reason='Other interests.'))
-        evaluated, hits = run_filter([self.paper], None, self.root, threshold=5,
-                                     prior={content_key(row): row}, daily=True)
-        self.assertEqual(hits, [])
-        self.assertEqual(evaluated[0]['eval']['scores'], dict(MechInterp=1, CompGen=1))
-        self.assertEqual(evaluated[0]['eval']['relevance_score'], 1)
+        for daily, threshold in [(True, 5), (False, 4)]:
+            with self.subTest(daily=daily):
+                self.assertFalse(needs_inference([self.paper], {content_key(row): row}, threshold))
+                evaluated, hits = run_filter([self.paper], None, self.root, threshold=threshold,
+                                             prior={content_key(row): row}, daily=daily)
+                self.assertEqual(hits, [])
+                self.assertEqual(evaluated[0]['eval']['scores'], dict(MechInterp=1, CompGen=1))
+                self.assertEqual(evaluated[0]['eval']['relevance_score'], 1)
+                self.assertIn('Systems', row['eval']['scores'])
 
     def test_author_cache_sources_and_raw_digest_are_independent(self):
         client = FakeClient()

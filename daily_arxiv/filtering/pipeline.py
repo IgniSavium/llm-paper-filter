@@ -519,7 +519,8 @@ def run_filter(papers, client, cache_dir, threshold=4, batch_size=3,
         old = prior.get(content_key(paper), new_by_key.get(content_key(paper)))
         paper['eval'] = copy.deepcopy(old['eval'])
         paper['eval'].pop('zh_reason', None)
-        if daily and isinstance(paper['eval'].get('scores'), dict):
+        # Project legacy results before applying either workflow's cutoff.
+        if isinstance(paper['eval'].get('scores'), dict):
             paper['eval']['scores'] = {c: paper['eval']['scores'][c] for c in CATEGORIES}
             paper['eval'] = normalize_evaluation(paper['eval'])
     hits = [paper for paper in evaluated if evaluation_score(paper['eval']) >= threshold]
@@ -538,5 +539,5 @@ def run_filter(papers, client, cache_dir, threshold=4, batch_size=3,
 def needs_inference(papers, prior, threshold):
     from daily_arxiv.reporting.artifacts import content_key
     return any(content_key(p) not in prior or
-               (evaluation_score(prior[content_key(p)]['eval']) >= threshold
+               (max(prior[content_key(p)]['eval']['scores'][c] for c in CATEGORIES) >= threshold
                 and not prior[content_key(p)].get('zh_abstract')) for p in papers)

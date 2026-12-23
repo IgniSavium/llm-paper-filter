@@ -14,7 +14,7 @@ from zoneinfo import ZoneInfo
 
 from daily_arxiv.paths import PROJECT_DIR, RUNS_DIR
 from daily_arxiv.filtering.prompts import (
-    CATEGORIES, LEGACY_CATEGORIES, REVIEW_INSTRUCTIONS, CONFERENCE_REVIEW_INSTRUCTIONS, report_categories,
+    CATEGORIES, LEGACY_CATEGORIES, REVIEW_INSTRUCTIONS, PAUSED_DIRECTIONS, report_categories,
 )
 from daily_arxiv.filtering.authors import AUTHOR_PROMPT, PRIORITIES
 from daily_arxiv.reporting.artifacts import load_completed_report
@@ -179,8 +179,7 @@ def export_site(model_dir, destination, first_date=FIRST_DATE, through_date=None
         subtitle = heading.split(' — ', 1)[1]
         prompt_cards.append(f'<details><summary>{escape(category)}<small>{escape(subtitle)}</small></summary>'
                             f'<pre class="prompt" lang="en">{escape(text.strip())}</pre></details>')
-    historical_directions = CONFERENCE_REVIEW_INSTRUCTIONS.split('RESEARCH INTERESTS', 1)[1].split('READING PREFERENCE', 1)[0]
-    historical_sections = re.split(r'(?m)^\d+\. ', historical_directions)[1:]
+    historical_sections = re.split(r'(?m)^\d+\. ', PAUSED_DIRECTIONS)[1:]
     paused_cards = []
     for category, section in zip(LEGACY_CATEGORIES, historical_sections):
         if category in CATEGORIES:

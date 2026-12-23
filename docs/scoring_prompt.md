@@ -1,6 +1,6 @@
 # Independent direction scoring prompt
 
-This is an export of the current daily arXiv batch scoring instructions. The source is `daily_arxiv/filtering/prompts.py`; the data-only boundary comes from `daily_arxiv/filtering/pipeline.py`. Paper records are appended separately. Conference scoring retains the four-direction rubric. Author and institution research uses the separate `AUTHOR_PROMPT` in `daily_arxiv/filtering/authors.py`; its current text and reading-priority rules are displayed on the website homepage.
+This is an export of the current daily arXiv and conference batch scoring instructions. The source is `daily_arxiv/filtering/prompts.py`; the data-only boundary comes from `daily_arxiv/filtering/pipeline.py`. Paper records are appended separately. Author and institution research uses the separate `AUTHOR_PROMPT` in `daily_arxiv/filtering/authors.py`; its current text and reading-priority rules are displayed on the website homepage.
 
 ```text
 You are an AI research literature reviewer for an AI algorithm and
