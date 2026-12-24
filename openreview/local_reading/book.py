@@ -12,6 +12,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 
 from daily_arxiv.reporting.artifacts import file_digest
 from openreview.fetching import BASE_DIR
+from .archive import archived_files, check
 from .selection import TOP_RATED, reading_list
 
 READER = Path(__file__).with_name('reader')
@@ -30,11 +31,6 @@ def markdown_title(text):
     return re.sub(r'([\\*\[\]_`|$])', r'\\\1', html.escape(' '.join(text.split())))
 
 
-def check(path, digest):
-    if not digest or file_digest(path) != digest:
-        raise ValueError(f'Checksum mismatch: {path}')
-
-
 def generated_files(root, pdf_dir, key, tier, authors_tier):
     """Read the resumable runner's outputs. Do not mix answers for different PDFs."""
     pdf = pdf_dir / key / f'{key}.pdf'
@@ -50,32 +46,6 @@ def generated_files(root, pdf_dir, key, tier, authors_tier):
         check(pdf, meta['pdf'])
         check(note, meta['answer'])
         files[kind] = note
-    return files
-
-
-def archived_files(root, key, entry):
-    """Support existing per-forum paper folders, including signed byline excerpts."""
-    folder = root / 'papers' / key
-    pdf, note = folder / f'{key}.pdf', folder / 'explanation.md'
-    if entry is None:
-        meta = json.loads((folder / 'generation.json').read_text(encoding='utf-8'))
-        if meta['id'] != key:
-            raise ValueError(f'Mismatched archive entry for {key}')
-        check(pdf, meta['pdf_sha256'])
-        check(note, meta['output_sha256'])
-        return {'pdf': pdf, 'explanation': note}
-    files = {}
-    if entry['pdf']:
-        check(pdf, entry['pdf_sha256'])
-        check(note, entry['explanation_sha256'])
-        files.update(pdf=pdf, explanation=note)
-    elif entry['byline_excerpt'] and entry['authors']:
-        files['byline_excerpt'] = folder / 'byline-excerpt.pdf'
-    else:
-        raise ValueError(f'Incomplete archive entry for {key}')
-    if entry['authors']:
-        files['authors'] = folder / 'authors.md'
-        check(files['authors'], entry['authors_sha256'])
     return files
 
 
