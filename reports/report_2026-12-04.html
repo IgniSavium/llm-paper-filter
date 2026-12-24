@@ -83,8 +83,202 @@ try { document.documentElement.dataset.theme = localStorage.getItem('arxiv-reade
 @media(pointer:coarse){.paper-actions>*{width:44px;height:44px}}
 .copy-status{width:100%;text-align:right}
 </style>
+<style>/* Shared by the archive, embedded charts and Pages readers.
+   Keep labels darker than the softer plot inks on light paper. */
+:root {
+  color-scheme:light;
+  --bg:#faf9f4; --text:#1b312d; --muted:#5b6b66; --border:#d7ddd6;
+  --accent:#126859; --comp:#5364a8; --amber:#925d08;
+  --jade-line:#207364; --blue-line:#6c7dc1; --gold-line:#b57b19;
+  --soft:#eaf1ec; --surface:#fffefa; --reason:#f3f1e9;
+}
+:root[data-theme=dark] {
+  color-scheme:dark;
+  --bg:#131e1f; --text:#e6eae3; --muted:#a7b9b4; --border:#344546;
+  --accent:#91d3bc; --comp:#b4bfff; --amber:#f4cd82;
+  --jade-line:#78c1a9; --blue-line:#a6b3fb; --gold-line:#ebc36e;
+  --soft:#223837; --surface:#192728; --reason:#1b292a;
+}
+/* Only Pages exports load these rules. */
+:root,:root[data-theme=dark] {
+  --serif:Georgia,"Liberation Serif","Songti SC","Noto Serif CJK SC",serif;
+  --shadow:none;
+}
+input {accent-color:var(--accent)}
+.marked-control {min-height:36px;cursor:pointer}
+.archive-nav,.shell {width:min(1040px,90%);margin:auto;padding:0}
+.archive-nav {display:flex;align-items:center;justify-content:space-between;height:60px;font-size:14px;border-bottom:1px solid var(--border)}
+.archive-nav a {color:var(--accent);padding:10px 0}
+.archive-nav a:hover {text-decoration:underline;text-underline-offset:4px}
+.archive-nav span {font:600 18px var(--serif);letter-spacing:-.03em}
+.shell {padding-bottom:50px}
+.masthead {padding:24px 0;gap:10px}
+.masthead h1 {text-wrap:balance;font:600 37px/1.2 var(--serif);margin:0 0 6px;letter-spacing:-.03em}
+.eyebrow {display:none}
+.shell>p.subtitle {margin:0 0 16px}
+.theme-button {border:none;background:none;color:var(--muted);font-size:14px;padding-inline:0}
+.controls,.stat-group,.paper-card,.direction-row,.bookmarked-outline {
+  background:transparent;border:0;border-radius:0;box-shadow:none;
+}
+.controls {border-block:1px solid var(--border);padding:14px 0;margin:0}
+/* Keep the chosen language prominent. Secondary actions share a baseline. */
+.controls:not(#pagination) {gap:10px 18px}
+:is(#backup-bookmarks,#restore-bookmarks,.expand-button,.reset-button) {
+  border:none;background:none;padding-inline:2px;color:var(--accent);
+}
+:is(#backup-bookmarks,#restore-bookmarks,.expand-button,.reset-button,.theme-button):hover {
+  text-decoration:underline;text-underline-offset:4px;
+}
+.segmented button[aria-pressed=false] {background:none}
+.segmented button[aria-pressed=false]:hover {color:var(--accent);border-color:var(--border)}
+.controls button,.controls select,.reading-chip>span,.paper-actions>*,.bookmark-button,.outline-return {border-radius:4px}
+.controls button[aria-pressed=true],.priority-options .filter-chip input:checked+span {
+  color:var(--accent);
+  background:var(--soft);
+  background:color-mix(in srgb,var(--accent) 14%,var(--bg));
+  border-color:color-mix(in srgb,var(--accent) 42%,var(--bg));
+}
+.filter-chip input:checked+span .priority-level {color:inherit}
+.direction-filters {gap:22px}
+.basic-filters[disabled],#filter-expression {display:none}
+.advanced-expression input {border-radius:3px;background:var(--surface)}
+.advanced-expression input:focus-visible {outline:2px solid var(--accent);outline-offset:1px}
+.expression-error,.order-buttons .remove-bookmark:hover,.stat-update .stat-icon {color:var(--amber)}
+.exclude-chip input:checked+span {border-color:var(--amber)}
+:root .sentence.matched {background:color-mix(in srgb,var(--amber) 19%,var(--bg))}
+.author-background>summary,.abstract>summary {min-height:32px}
+.author-fact.with-answer .author-answer {border-radius:2px;border:none}
+.author-content ol {padding-inline-start:1.5em}
+.direction-row {padding:0}
+.stats {margin:0;gap:0;padding:20px 0;font-variant-numeric:tabular-nums}
+.stat-group {display:flex;flex-direction:column;padding:0 20px;border-left:1px solid var(--border)}
+.stat-group:first-child {padding-left:0;border:0}
+.stat-group:last-child {padding-right:0}
+.stat-heading {margin-bottom:8px;font-size:12px}
+.stat-total-value,.stat-pair,.stat-triple {margin-top:auto}
+.stat-tier {min-height:0}
+.stats .stat strong,.stats .stat-total strong {font-size:26px;line-height:1.2}
+.stat-total-value>:is(span,small) {line-height:1.1}
+.stat-total-value>small {margin-left:5px;font-size:12px}
+.stats strong[data-zero=true] {opacity:1;font-weight:450}
+:root .direction-comp {color:var(--comp);background:color-mix(in srgb,var(--comp) 8%,var(--bg))}
+.stat-triple .stat-tier:nth-child(-n+2) .priority-level {color:var(--amber);background:none}
+.paper-card summary {cursor:pointer}
+.paper-card summary:hover {color:var(--accent)}
+.paper-card,.bookmarked-outline {border-top:1px solid var(--text);padding:26px 0;margin:0 0 16px}
+.paper-card h2 {font:600 28px/1.32 var(--serif);text-wrap:pretty;margin-top:12px}
+.result-position,.tag,.reading-tag {border:0;border-radius:2px}
+.tag-low {color:var(--muted);background:none;opacity:1}
+.reason {padding:16px 20px;border:0;border-left:2px solid var(--accent);border-radius:0}
+.reason p[lang=en],.abstract-en p {font:17px/1.65 var(--serif)}
+/* A long unbreakable formula may exceed a single bilingual column. */
+.math-source[data-display=false][data-rendered=true] {
+  display:inline-block;max-width:100%;vertical-align:middle;overflow-x:auto;
+}
+.abstract-columns {gap:32px}
+.abstract:not([data-mode=both]) .abstract-columns p {max-width:78ch}
+@media(min-width:761px) and (max-width:939px) {
+  .control-label {display:none}
+  .controls:not(#pagination) {justify-content:space-between;gap:10px}
+}
+@media(min-width:940px) {
+  .controls:not(#pagination) {gap:12px 22px}
+  .expand-button {margin-left:auto}
+}
+@media(max-width:1100px) {
+  .stat-group {padding:0 16px}
+  .stat-group:nth-child(odd) {padding-left:0;border:0}
+  .stats {row-gap:18px}
+}
+@media(max-width:860px) {
+  .abstract-columns {grid-template-columns:minmax(0,1fr);gap:22px}
+}
+@media(max-width:760px) {
+  .archive-nav {height:50px;font-size:13px}
+  .archive-nav span {font-size:16px}
+  .masthead {padding:18px 0}
+  .masthead h1 {font-size:27px}
+  .theme-button,.subtitle {font-size:12px}
+  .controls {font-size:14px;gap:12px}
+  .controls:not(#pagination) {justify-content:space-between;gap:3px 5px;padding:9px 0}
+  .controls:not(#pagination)>button {padding-inline:0;min-height:40px}
+  .category-controls {padding-bottom:10px;margin-bottom:4px}
+  .category-controls>summary {line-height:1.9;overflow-wrap:anywhere}
+  #category-summary {display:block;margin:4px 0 0;line-height:1.7}
+  .control {flex:1 0 58%}
+  .control-label {display:none}
+  .segmented button {padding-inline:8px;min-height:38px}
+  .marked-control {justify-content:flex-end;flex-basis:36%;min-height:40px;gap:5px;white-space:nowrap}
+  .marked-control input {margin-left:0}
+  .bookmark-status {flex-basis:100%}
+  .advanced-expression input,.direction-row select,.filter-row select,#page-size {font-size:16px}
+  .direction-filters {gap:16px}
+  .stats {padding:15px 0;row-gap:12px;grid-template-columns:42% 58%}
+  .stat-heading {margin-bottom:7px}
+  .stats .stat-total strong,.stats .stat strong {font-size:20px}
+  .stat-group {padding:0 0 0 12px}
+  .stat-label .direction-marker {display:none}
+  .stat-total-value>small {margin-left:4px}
+  .stat-total-value {flex-wrap:wrap}
+  .stat-pair,.stat-triple {gap:4px}
+  .stat-tier {gap:4px}
+  .stat-label {min-height:16px}
+  .paper-card {padding:18px 0}
+  .paper-card h2 {font-size:23px;margin-top:9px;text-wrap:balance}
+  .tags {gap:6px}
+  .tag,.result-position {font-size:11px;padding:2px 4px}
+  .card-top {flex-wrap:nowrap;align-items:flex-start}
+  .card-actions {gap:8px;flex:none}
+  .stat-group:nth-child(odd) {padding-right:9px}
+  .reason {padding:12px 14px}
+  .author-content {padding:0;border:0}
+  .author-fact.with-answer {grid-template-columns:auto minmax(0,1fr);gap:5px 12px;align-items:center;margin:16px 0}
+  .author-fact.with-answer strong {padding:0;font-weight:600}
+  .author-fact.with-answer .author-answer {justify-self:start;padding:2px 8px;font-size:12px}
+  .author-evidence {grid-column:1/-1}
+  .author-sources a {display:inline-block;padding:3px 4px}
+}
+@media(max-width:370px) {
+  .controls:not(#pagination)>button,.marked-control,.segmented button {font-size:12px}
+  .segmented button {padding-inline:5px}
+  .stats {grid-template-columns:45% 55%}
+  .stat-total-value>small {font-size:11px;margin-left:1px}
+  .stat-group {padding-left:9px}
+  .stat-group:nth-child(odd) {padding-right:6px}
+  .stats .stat-total strong,.stats .stat strong {font-size:18px}
+  .stat-total-value {gap:3px}
+  .stat-label .stat-icon {display:none}
+  .stat-tier .priority-level {width:16px;height:16px}
+  .stat-tier {gap:2px}
+  .masthead h1 {font-size:24px}
+}
+
+#pagination {border-bottom:0;gap:12px}
+#pagination label {margin-left:auto;color:var(--muted);font-size:13px}
+#pagination button:disabled {color:var(--muted);background:none;cursor:default}
+#pagination button:enabled {color:var(--accent);border-color:var(--accent)}
+#pagination button:enabled:hover {color:var(--bg);background:var(--accent)}
+@media(max-width:540px) {
+  #pagination {display:grid;grid-template-columns:auto 1fr auto;gap:4px 8px;font-size:13px;padding:12px 0}
+  #pagination button {grid-row:1/3;min-height:42px;padding:6px 10px}
+  #next-page {grid-column:3}
+  #page-position,#pagination label {grid-column:2;text-align:center;margin:0}
+  #page-size {padding:3px 5px}
+}
+@media(max-width:370px) {
+  #pagination {font-size:12px;gap:4px}
+  #pagination button {padding:6px}
+}
+
+@media(prefers-reduced-motion:reduce) {
+  body {transition:none}
+}
+@media(forced-colors:active) {
+  .controls button[aria-pressed=true],.filter-chip input:checked+span {outline:2px solid Highlight}
+}
+</style>
 </head>
-<body><nav style="padding:12px 24px"><a href="../index.html">← 日期归档</a></nav>
+<body><nav class="archive-nav"><a href="../index.html">← 日报归档</a><span lang="en">LLM Paper Filter</span></nav>
 <main class="shell">
 <header class="masthead"><div><div class="eyebrow">RESEARCH READING LIST</div><h1>Daily ArXiv</h1><p class="subtitle"><span class="date">2026-12-04</span> · 研究兴趣推荐</p></div><button id="theme-toggle" class="theme-button" type="button" aria-label="切换明暗主题">切换主题</button></header>
 
