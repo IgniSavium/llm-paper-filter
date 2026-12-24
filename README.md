@@ -35,46 +35,10 @@ Daily arXiv papers are translated, retained as hits, and published only when
 at least one direction scores 5, including historical reports. Raw inputs and
 evaluation records remain available for recovery without rescoring rejected papers.
 Conference admission remains at 4 or higher.
-For new GPT daily runs, shortlisted papers receive a separate web-backed author
-and institution review, with sources attached to each factor and publication.
-Author reviews independently assess **first-author publications**, **other
-authors**, and **institutions**, with one short sentence per factor (aiming for
-100 characters). Qualifying publications are formally published top-conference or
-top-journal papers as a major author, excluding the current paper and duplicate
-versions. Three verified works qualify as a substantial record; one or two
-qualify as an established record. Co-first authors are assessed separately using
-the strongest individual's record; their works are never pooled. Historical
-co-first-authored papers count as one full work. Publication evidence is retained
-for checking, including author contribution and borderline venue/field decisions.
-Schools include a verifiable QS world university ranking and edition where
-available; rankings alone do not determine research influence. Unknown influence
-is shown explicitly and receives no positive ranking bonus. The model supplies
-evidence; code derives publication levels and reading priorities.
-The five tiers are **① substantial record, ② established record, ③ influential
-coauthors, ④ influential institution only, ⑤ no verified qualifying background**.
-Daily reports with author reviews default to
-`((MechInterp=5 OR CompGen=5) AND (优先级=① OR 优先级=②)) OR (MechInterp=5 AND CompGen=5)`.
-Papers scoring 5 in both directions appear once, with tiers ①② first.
-Changing a basic filter replaces the preset. Click **默认筛选** to restore it.
-Within tiers ①②, influential coauthors take precedence, then institutions.
-The result counters show the full filtered set across pages: total, MechInterp=5,
-CompGen=5, new papers, version updates, and tiers ① / ② / ③.
-All five tiers remain accessible through the filters.
-Author research is cached independently. Unavailable searches retry before a date
-is marked complete. Existing completed dates retain their original analysis;
-historical daily exports retain their original four-direction scores, filters,
-and archive counts. Published historical pages stay intact until their saved
-results or conference tags change. The homepage keeps Reasoning / Systems in a collapsed
-section for paused research interests.
-New conference runs use the same two research directions, with a threshold of 4.
-Previously completed reports keep their original scores.
 
-Daily cards link to the OpenReview forum for a unique match in local accepted
-main-track snapshots under `openreview/paper_info/`, including papers outside
-the filtered conference lists. Matching requires the same normalized title
-and at least two shared author names (or identical single-author lists).
-Changed titles and ambiguous matches may go untagged. The reader works without
-snapshots and never fetches conference data during daily generation.
+New GPT daily reports rank shortlisted papers by author and institution evidence.
+The [default filter](docs/usage.md#html-filters-and-reading) shows the two highest
+priority tiers plus every paper scoring 5 in both directions.
 
 To review the new interface without inference or publishing:
 
@@ -91,7 +55,7 @@ announcement dates. Historical queries use currently available metadata.
 Customize the [filter prompt](paper_processing/prompts.py).
 See [advanced usage](docs/usage.md) for date ranges and local vLLM models.
 
-## Conference papers (OpenReview)
+## Conference papers
 
 Fetch accepted ICML, NeurIPS and ICLR main-track papers and reuse the same
 scoring, translation and HTML reader. Defaults cover 2023–2026 in 2026;
@@ -114,7 +78,8 @@ python openreview/analyze_direction_counts.py
 python -m daily_arxiv.reporting.site --update-openreview
 ```
 
-See [OpenReview usage](openreview/README.md) for years, snapshots and access errors.
+See the [conference guide](openreview/README.md) for OpenReview access, the
+NeurIPS website and other official proceedings.
 
 ### Optional local reading
 
@@ -171,6 +136,30 @@ archive includes ACL, EMNLP, COLM and CVPR alongside ICLR, ICML and NeurIPS.
 Daily publication preserves these sections and assets
 without fetching, scoring or rebuilding conference content. Conference readers include
 only MechInterp / CompGen scores of 4 or 5; the daily archive uses only MechInterp and CompGen. See [OpenReview Pages](openreview/README.md#github-pages).
+
+## Project structure
+
+| Task | Start here |
+| --- | --- |
+| Score and translate | [Prompts](paper_processing/prompts.py), [formula handling](paper_processing/math_text.py), [file I/O](paper_processing/storage.py) |
+| Run daily arXiv | [Fetching](daily_arxiv/fetching/), [runner](daily_arxiv/cli/runner.py), [scheduler](daily_arxiv/scheduling/scheduler.py) |
+| Inspect filtering | [Shared pipeline](daily_arxiv/filtering/pipeline.py), [Codex](daily_arxiv/filtering/codex.py), [daily author review](daily_arxiv/filtering/authors.py) |
+| Screen conferences | [Sources](openreview/README.md#source-code), [queue](openreview/process_snapshots.py), [translation repair](openreview/repair_translations.py) |
+| Read full papers | [Selection](openreview/local_reading/selection.py), [PDFs](openreview/local_reading/pdfs.py), [prompts](openreview/local_reading/prompts/), [offline reader](openreview/local_reading/reader/) |
+| Edit reports and Pages | [Homepage](daily_arxiv/reporting/templates/index.html), [reader](daily_arxiv/reporting/templates/report.html), [publisher](daily_arxiv/reporting/site.py), [conference archive](openreview/archive/) |
+
+Both `daily_arxiv/` and `openreview/` keep inputs in `paper_info/` and outputs,
+caches and job state in `runs/`. Git ignores both directories.
+
+## Development
+
+Run the [daily and shared tests](tests/), [conference and reading tests](openreview/tests/)
+and VS Code extension test from the repository root.
+
+```bash
+python -m pytest tests openreview/tests -q
+node --test openreview/local_reading/reader/extension.test.js
+```
 
 ## License
 

@@ -1,4 +1,4 @@
-# OpenReview conference papers
+# Conference papers
 
 Fetch public **accepted main-track** papers from ICML, NeurIPS and ICLR, then
 score MechInterp and CompGen with the daily arXiv prompt. A score of 4 or 5
@@ -12,6 +12,16 @@ GPT screening, snapshot queues and translation repair default to `--workers 1`
 for stable unattended runs. `--workers 2` is an optional manual setting after
 confirming stable access; return to one worker if rate-limit errors recur. Batch
 sizes and existing inference caches are unchanged.
+
+## Source code
+
+| Task | Files |
+| --- | --- |
+| Fetch metadata | [OpenReview API](fetching.py), [NeurIPS website](fetch_neurips_papers.py) |
+| Screen snapshots | [Runner](run_openreview.py), [queue](process_snapshots.py), [ICLR decisions](iclr_decisions.py) |
+| Publish readers | [Proceedings checks and export](site.py), [archive layout and artwork](archive/) |
+| Generate charts | [Analysis](analyze_direction_counts.py), [counts and template](statistics/) |
+| Read main tracks, workshops and reviewer selections | [Selection](local_reading/selection.py), [shared runner](local_reading/runner.py), [tests](tests/local_reading/) |
 
 ## ICLR 2027 public decisions
 

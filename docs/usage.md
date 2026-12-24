@@ -41,6 +41,10 @@ results. Increase it if a requested date exceeds the default limit.
 
 ## Scoring and translation
 
+[Shared prompts](../paper_processing/prompts.py) define the scoring rubric and
+translation instructions. The [pipeline](../daily_arxiv/filtering/pipeline.py)
+assembles requests, validates responses and reuses cached results.
+
 New daily arXiv and conference runs score only `MechInterp` and `CompGen`
 in `eval.scores`. The translation cutoff is 5 for daily runs and 4 by default
 for conferences. Completed historical reports retain their original scores.
@@ -105,14 +109,46 @@ Rerun an interrupted command to reuse validated completed work. `--dry_run` on t
 shared runner prints the plan without fetching or inference. GPT model selection is explicit; the code
 does not silently switch to another model or API billing.
 
+## Daily author review
+
+Each review links to sources for **first-author publications**, **other
+authors**, and **institutions**, with one short sentence per factor (aiming for
+100 characters). Qualifying publications are formally published top-conference or
+top-journal papers as a major author, excluding the current paper and duplicate
+versions. Three verified works qualify as a substantial record. One or two
+qualify as an established record. For co-first authors, the strongest individual
+record determines the tier. The review never pools their work. Historical
+co-first-authored papers count as one full work. Publication evidence is retained
+for checking, including author contribution and borderline venue/field decisions.
+Schools include a verifiable QS world university ranking and edition where
+available. Rankings alone do not determine research influence. Unknown influence
+is shown explicitly and receives no positive ranking bonus. The model supplies
+evidence. Code derives publication levels and reading priorities.
+The five tiers are **① substantial record, ② established record, ③ influential
+coauthors, ④ influential institution only, ⑤ no verified qualifying background**.
+
+Author research is cached independently. Unavailable searches retry before a date
+is marked complete. Existing completed dates retain their original analysis.
+Historical daily exports retain their original four-direction scores, filters,
+and archive counts. Published historical pages stay intact until their saved
+results or conference tags change. The homepage keeps Reasoning / Systems in a collapsed
+section for paused research interests.
+
 ## HTML filters and reading
 
 Each direction has its own match mode: ignore, include, or NOT/exclude. Select
 exactly 4, exactly 5, or either score. Included directions combine with AND or
 OR; matching excluded conditions are always removed.
 
-New daily reports default to
-`(MechInterp=5 OR CompGen=5) AND (优先级=① OR 优先级=②)`.
+Daily reports with author reviews default to
+`((MechInterp=5 OR CompGen=5) AND (优先级=① OR 优先级=②)) OR (MechInterp=5 AND CompGen=5)`.
+Papers scoring 5 in both directions appear once, with tiers ①② first.
+Changing a basic filter replaces the preset. Click **默认筛选** to restore it.
+Within tiers ①②, influential coauthors take precedence, then institutions.
+The result counters show the full filtered set across pages, including the total, MechInterp=5,
+CompGen=5, new papers, version updates, and tiers ① / ② / ③.
+All five tiers remain accessible through the filters.
+
 Historical reports retain their original defaults. Custom expressions support `=`, `>=`,
 `<=`, `>`, `<`, `!=`, AND, OR, NOT, and parentheses:
 
@@ -151,6 +187,13 @@ The web export needs HTTP(S); use the original single-file HTML for offline read
 Abstracts can show English, Chinese, or both; sentence highlighting is approximate
 when translations split or merge sentences. Single-file reports embed formula
 assets for offline reading.
+
+Daily cards link to the OpenReview forum for a unique match in local accepted
+main-track snapshots under `openreview/paper_info/`, including papers outside
+the filtered conference lists. Matching requires the same normalized title
+and at least two shared author names (or identical single-author lists).
+Changed titles and ambiguous matches may go untagged. The reader works without
+snapshots and never fetches conference data during daily generation.
 
 ## Generated files
 
