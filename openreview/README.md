@@ -297,7 +297,7 @@ The HTML embeds its charts and data for offline use and follows the daily reader
 light/dark themes. It shows two vertically aligned charts: direction-specific counts/shares above
 and conference counts or acceptance rates below. The submission toggle includes the local
 ICLR 2027 active-submission snapshot in the direction and total views. Both lower views
-share the accepted-paper counts from the sourced records in `acceptance_statistics.json`.
+share the accepted-paper counts from the sourced records in [acceptance_statistics.json](statistics/acceptance_statistics.json).
 Each rate uses the paired main-track accepted and submitted counts for that
 source. Submission definitions vary by conference and year. Each conference
 and year links directly to its primary source. The exported JSON includes source
@@ -327,9 +327,9 @@ readers do not enter the ICLR, ICML and NeurIPS statistics.
 
 Within each conference year, the archive sorts by full-paper deadline (ARR
 submission for ACL and EMNLP), latest first. Add dates to
-[`submission_deadlines.json`](submission_deadlines.json) when adding editions.
+[`submission_deadlines.json`](archive/submission_deadlines.json) when adding editions.
 Undated editions appear last. The star total counts each paper once per conference
-even when both scores are 5. [Artwork sources](brand/sources.json) are bundled
+even when both scores are 5. [Artwork sources](archive/brand/sources.json) are bundled
 with the site so the homepage can display the marks without external requests.
 
 Web readers keep a compact corpus-wide filter index and fetch card chunks for

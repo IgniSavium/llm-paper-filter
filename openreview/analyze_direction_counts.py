@@ -14,6 +14,7 @@ from daily_arxiv.fetching.snapshots import paper_info_digest
 from paper_processing.prompts import validate_evaluation
 from openreview.site import published_corpora
 
+STATISTICS_DIR = Path(__file__).with_name('statistics')
 METRICS = {'mech': 'MechInterp = 5', 'comp': 'CompGen = 5',
            'either': 'MechInterp = 5 OR CompGen = 5', 'both': 'MechInterp = 5 AND CompGen = 5'}
 COLORS = {'ICLR': '#b17a46', 'ICML': '#527eac', 'NeurIPS': '#226b54'}
@@ -233,7 +234,7 @@ def load_acceptance_statistics():
     """Validate matched acceptance and submission counts before plotting."""
     from urllib.parse import urlparse
 
-    statistics = json.loads(Path(__file__).with_name('acceptance_statistics.json').read_text())['statistics']
+    statistics = json.loads((STATISTICS_DIR / 'acceptance_statistics.json').read_text())['statistics']
     seen = set()
     for item in statistics:
         identity = (item['conference'], item['year'])
@@ -287,7 +288,7 @@ def build_report(rows, selected, destination):
                     svg = svg.replace(color, f'var({token})')
                 element = f'<div class="chart" data-metric="{key}" data-kind="{kind}" data-submission="{str(include).lower()}" hidden>{svg}</div>'
                 (totals if key in ('total', 'acceptance') else charts).append(element)
-    template = Path(__file__).with_name('direction_statistics.html').read_text(encoding='utf-8')
+    template = (STATISTICS_DIR / 'direction_statistics.html').read_text(encoding='utf-8')
     html = template.replace('<!--CHARTS-->', '\n'.join(charts)).replace('<!--TOTAL_CHARTS-->', '\n'.join(totals))
     html = html.replace('__REPORT_DATA__', json.dumps(payload, ensure_ascii=False).replace('<', '\\u003c'))
     html = html.replace('__GENERATED__', escape(generated.replace('T', ' ')))
