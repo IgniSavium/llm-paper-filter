@@ -10,7 +10,7 @@ import subprocess
 import tempfile
 from zipfile import ZIP_DEFLATED, ZipFile
 
-from daily_arxiv.reporting.artifacts import file_digest
+from paper_processing.storage import file_digest
 from openreview.fetching import BASE_DIR
 from .archive import archived_files, check
 from .selection import TOP_RATED, reading_list

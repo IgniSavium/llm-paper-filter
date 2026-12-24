@@ -14,6 +14,7 @@ from daily_arxiv.filtering.prompts import CATEGORIES, PROMPT_SHA256, SYSTEM_PROM
 from daily_arxiv.reporting.html import generate_mobile_html_report
 from daily_arxiv.fetching.snapshots import get_papers, load_paper_input, paper_info_digest
 
+from paper_processing.storage import write_json
 from daily_arxiv.math_text import MATH_PATTERN, normalize_math_source
 
 # Increment when semantic validation changes, even if prompt text stays the same.
@@ -84,26 +85,6 @@ def validate_results(payload, expected_ids, translation=False):
     if set(indexed) != set(expected_ids):
         raise ValueError("Response paper IDs do not match this batch")
     return indexed
-
-
-def write_json(path, payload, *, durable=False):
-    """Atomic writes keep resumable results intact if a job is interrupted."""
-    path = Path(path)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=path.parent,
-                                     delete=False, suffix=".tmp") as handle:
-        temporary = Path(handle.name)
-        json.dump(payload, handle, ensure_ascii=False, indent=4)
-        if durable:
-            handle.flush()
-            os.fsync(handle.fileno())
-    temporary.replace(path)
-    if durable:
-        descriptor = os.open(path.parent, os.O_RDONLY | os.O_DIRECTORY)
-        try:
-            os.fsync(descriptor)
-        finally:
-            os.close(descriptor)
 
 
 def validate_translation_math(source, translated):

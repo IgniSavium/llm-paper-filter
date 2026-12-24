@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 import re
 
+from paper_processing.storage import file_digest
 from daily_arxiv.fetching.snapshots import paper_info_digest
 from daily_arxiv.filtering.prompts import evaluation_score, validate_evaluation
 
@@ -21,11 +22,6 @@ def report_paths(day):
 def manifest_path(root, day):
     report_paths(day)
     return Path(root) / '.reports' / f'{day}.json'
-
-
-def file_digest(path):
-    with Path(path).open('rb') as handle:
-        return hashlib.file_digest(handle, 'sha256').hexdigest()
 
 
 @contextmanager

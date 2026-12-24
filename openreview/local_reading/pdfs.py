@@ -11,8 +11,7 @@ import tempfile
 import time
 import unicodedata
 
-from daily_arxiv.filtering.pipeline import write_json
-from daily_arxiv.reporting.artifacts import file_digest
+from paper_processing.storage import file_digest, write_json
 from openreview.fetching import API_URLS, load_credentials
 
 

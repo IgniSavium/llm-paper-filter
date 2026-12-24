@@ -2,7 +2,7 @@
 import csv
 import json
 
-from daily_arxiv.reporting.artifacts import file_digest
+from paper_processing.storage import file_digest
 
 
 def check(path, digest):

@@ -3,7 +3,7 @@ import argparse
 from collections import Counter, defaultdict
 import re
 
-from daily_arxiv.filtering.pipeline import write_json
+from paper_processing.storage import write_json
 from openreview.fetching import API_URLS, BASE_DIR, OpenReviewClient, load_credentials
 from .runner import run_batch
 from .selection import GROUPS, TOP_RATED, VENUE, accepted_report, by_id, rated_selection, reading_list

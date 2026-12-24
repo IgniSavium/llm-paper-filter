@@ -254,7 +254,7 @@ def enrich_authors(papers, translated, client, cache_dir):
             value = validate_author_analysis(client.request_author_analysis(record), record)
             value = dict(value, contract=AUTHOR_CONTRACT, paper_url=paper['url'],
                          checked_at=datetime.now(timezone.utc).isoformat(), model=client.model)
-            from daily_arxiv.filtering.pipeline import write_json
+            from paper_processing.storage import write_json
             write_json(path, value)
         analyses[paper['url']] = value
     for paper in (*evaluated, *hits):

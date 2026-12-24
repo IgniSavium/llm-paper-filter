@@ -20,7 +20,7 @@ import requests
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from daily_arxiv.cli.common import run
 from daily_arxiv.fetching.snapshots import save_snapshot
-from daily_arxiv.filtering.pipeline import write_json
+from paper_processing.storage import write_json
 from openreview.fetching import BASE_DIR, is_accepted_paper
 
 ORIGIN = 'https://neurips.cc'

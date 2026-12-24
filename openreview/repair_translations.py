@@ -10,9 +10,10 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from daily_arxiv.filtering.codex import CodexClient
+from paper_processing.storage import write_json
 from daily_arxiv.filtering.pipeline import (
     process_batches, save_reports, translation_contract_sha256,
-    validate_translated_paper, write_json,
+    validate_translated_paper,
 )
 from openreview.fetching import BASE_DIR
 from openreview.process_snapshots import reports_complete
