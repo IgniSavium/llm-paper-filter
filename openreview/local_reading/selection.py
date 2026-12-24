@@ -58,12 +58,55 @@ def rated_selection(rows):
     return selected
 
 
+WORKSHOPS = re.compile(r'([a-z]+)([0-9]{4})-workshops')
+
+
+def reading_root(runs, corpus):
+    if WORKSHOPS.fullmatch(corpus):
+        return runs / corpus / 'local_reading'
+    return runs / 'local_reading' / corpus
+
+
+def five_point(papers):
+    return by_id(p for p in papers if any(p['eval']['scores'][c] == 5 for c in CATEGORIES))
+
+
+def workshop_list(batch, conference, year):
+    """A batch contains only the workshop reports selected for this run."""
+    items = []
+    for directory in sorted((batch / 'gpt-6-luna_runs').iterdir()):
+        if not directory.is_dir() or directory.name.startswith('.'):
+            continue
+        report = load_completed_report(directory, f'{year}-01-01')['hits_zh']
+        meta = report['metadata']
+        if (meta.get('paper_status') != 'accepted' or meta.get('track') != 'workshop'
+                or meta.get('conference_year') != int(year)
+                or meta.get('conference', '').lower() != conference
+                or meta.get('venueid') != f"{meta['conference']}.cc/{year}/Workshop/{directory.name}"):
+            raise ValueError(f'Invalid workshop metadata: {directory.name}')
+        for paper in report['hits_zh']:
+            if paper.get('workshop') != directory.name or paper.get('venueid') != meta['venueid']:
+                raise ValueError(f'Mismatched workshop paper: {directory.name}')
+            items.append(paper)
+    if not items:
+        raise ValueError('No completed workshop hits')
+    selected = five_point(items)
+    queue = batch / 'pdf-queue.json'
+    if queue.exists():
+        ids = json.loads(queue.read_text(encoding='utf-8'))
+        if len(ids) != len(selected) or set(ids) != selected.keys():
+            raise ValueError('Workshop PDF queue differs from the verified five-point selection')
+    return selected
+
+
 def reading_list(runs, corpus):
+    match = WORKSHOPS.fullmatch(corpus)
+    if match:
+        return workshop_list(runs / corpus, *match.groups())
     if corpus == TOP_RATED:
         path = runs / 'local_reading' / corpus / 'selection.json'
         if not path.exists():
             raise ValueError('Run python -m openreview.local_reading.ratings first')
         return rated_selection(json.loads(path.read_text(encoding='utf-8')))
     report = accepted_report(runs, corpus)
-    return by_id(p for p in report['hits_zh']['hits_zh']
-                 if any(p['eval']['scores'][c] == 5 for c in CATEGORIES))
+    return five_point(report['hits_zh']['hits_zh'])

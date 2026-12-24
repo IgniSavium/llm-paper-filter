@@ -1,0 +1,2 @@
+# Optional, only needed for OpenReview PDF downloads.
+openreview-py>=2.12,<3

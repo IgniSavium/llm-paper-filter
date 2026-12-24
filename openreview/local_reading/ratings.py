@@ -1,14 +1,11 @@
 """Select high-rated ICLR 2027 papers from public reviews and an accepted report."""
 import argparse
 from collections import Counter, defaultdict
-from pathlib import Path
 import re
-import subprocess
-import tempfile
-import unicodedata
 
 from daily_arxiv.filtering.pipeline import write_json
 from openreview.fetching import API_URLS, BASE_DIR, OpenReviewClient, load_credentials
+from .runner import run_batch
 from .selection import GROUPS, TOP_RATED, VENUE, accepted_report, by_id, rated_selection, reading_list
 
 
@@ -63,49 +60,6 @@ def refresh(client, runs, include_two):
     write_json(runs / 'local_reading' / TOP_RATED / 'selection.json', rows)
 
 
-def check_pdf(path, paper):
-    def compact(text):
-        return re.sub('[^a-z0-9]', '', unicodedata.normalize('NFKD', text).lower())
-
-    with path.open('rb') as f:
-        if f.read(5) != b'%PDF-':
-            raise ValueError('Invalid PDF header')
-        f.seek(max(0, path.stat().st_size - 4096))
-        if b'%%EOF' not in f.read():
-            raise ValueError('Truncated PDF')
-    front = subprocess.check_output(['pdftotext', '-f', '1', '-l', '2', '-raw', str(path), '-'],
-                                    timeout=45)
-    text = compact(front.decode(errors='replace'))
-    title, abstract = compact(paper['title']), compact(paper['abstract'])
-    chunks = [abstract[i:i+12] for i in range(0, len(abstract)-11, 12)]
-    if not (title and title in text) and not (
-            chunks and sum(c in text for c in chunks) / len(chunks) > 0.35):
-        raise ValueError(f"PDF does not match {paper['id']}")
-
-
-def download(client, folder, paper):
-    key = paper['id']
-    dest = folder / key / f'{key}.pdf'
-    if dest.exists():
-        check_pdf(dest, paper)
-        return
-    dest.parent.mkdir(parents=True, exist_ok=True)
-    api = API_URLS[0]
-    with tempfile.TemporaryDirectory(dir=dest.parent) as temp:
-        partial = Path(temp) / 'download.part'
-        with client.session.get(api + '/pdf', params={'id': key}, headers=client.auth_headers(api),
-                                stream=True, timeout=(15, 90), allow_redirects=False) as response:
-            if response.status_code != 200:
-                retry = response.headers.get('Retry-After')
-                hint = f' Retry-After: {retry}' if retry else ''
-                raise RuntimeError(f'OpenReview PDF {key}: HTTP {response.status_code}.{hint}')
-            with partial.open('wb') as f:
-                for chunk in response.iter_content(262144):
-                    f.write(chunk)
-        check_pdf(partial, paper)
-        partial.replace(dest)
-
-
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--include-two', action='store_true', help='Also select 44 on creation or refresh')
@@ -117,17 +71,14 @@ def main():
     create = args.refresh or not (folder / 'selection.json').exists()
     if args.include_two and not create:
         parser.error('Use --refresh with --include-two to change a saved selection')
-    if create or args.download:
-        client = OpenReviewClient(credentials=load_credentials())
     if create:
-        refresh(client, runs, args.include_two)
+        refresh(OpenReviewClient(credentials=load_credentials()), runs, args.include_two)
     papers = reading_list(runs, TOP_RATED)
     print(TOP_RATED, dict(Counter(p['scores'] for p in papers.values())))
     if args.download:
-        for paper in papers.values():
-            download(client, folder / 'papers', paper)
-            print(paper['id'], 'verified', flush=True)
+        return run_batch(runs, TOP_RATED, papers, 'download')
+    return 0
 
 
 if __name__ == '__main__':
-    main()
+    raise SystemExit(main())

@@ -1,5 +1,6 @@
-"""Generate private, resumable Markdown notes from local conference PDFs."""
+"""Download and verify OpenReview PDFs and generate resumable private reading notes."""
 import argparse
+from contextlib import ExitStack, closing
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 import fcntl
 import hashlib
@@ -14,7 +15,9 @@ import time
 from daily_arxiv.filtering.pipeline import write_json
 from daily_arxiv.reporting.artifacts import file_digest
 from openreview.fetching import BASE_DIR
-from .selection import TOP_RATED, reading_list
+from .archive import archive_entries, archived_files
+from .pdfs import DownloadDeferred, PDFClient, prepare_pdf
+from .selection import TOP_RATED, reading_list, reading_root
 
 MODEL = 'gpt-6.3-astra'
 EFFORT = {'authors': 'medium', 'explanation': 'high'}
@@ -22,8 +25,11 @@ PROMPTS = BASE_DIR / 'prompts'
 
 
 def selected_papers(runs, corpus):
-    return {key: paper.get('official_url') or paper['url']
-            for key, paper in reading_list(runs, corpus).items()}
+    return {key: paper_url(paper) for key, paper in reading_list(runs, corpus).items()}
+
+
+def paper_url(paper):
+    return paper.get('official_url') or paper['url']
 
 
 def make_prompt(template, pdf, url):
@@ -73,6 +79,8 @@ def generate(key, url, pdf, folder, template, task, fast, executable):
     if marker.exists() and answer.exists():
         if json.loads(marker.read_text()) == dict(identity, answer=file_digest(answer)):
             return 'cached'
+    if not executable:
+        raise RuntimeError('Codex CLI not found')
     with pdf.open('rb') as source:
         if not source.read(8).startswith(b'%PDF-'):
             raise ValueError('Invalid PDF header')
@@ -94,63 +102,135 @@ def generate(key, url, pdf, folder, template, task, fast, executable):
     return 'saved'
 
 
+def run_note(root, key, paper, pdf, task, fast, executable, template):
+    # Older batches kept both service tiers side by side, one marker per paper.
+    base = root / task
+    marker = base / f'{key}.json'
+    flat = (pdf.is_relative_to((root / 'papers').resolve())
+            and ((root.parent / 'pdf-queue.json').is_file() or marker.exists()))
+    if flat and marker.exists():
+        fast = json.loads(marker.read_text())['fast']
+    folder = base if flat else base / ('fast' if fast else 'standard')
+    folder.mkdir(parents=True, exist_ok=True)
+    result = generate(key, paper_url(paper), pdf, folder, template, task, fast, executable)
+    if flat and pdf.parent.name == key:
+        # The workshop index also links to the notes beside each PDF.
+        source, link = folder / f'{key}.md', pdf.parent / f'{task}.md'
+        if link.exists() and not link.samefile(source) and result == 'cached':
+            if file_digest(link) != file_digest(source):
+                raise ValueError(f'Conflicting note beside PDF: {link}')
+        if not link.exists() or not link.samefile(source):
+            with tempfile.TemporaryDirectory(dir=link.parent) as tmp:
+                staged = Path(tmp) / link.name
+                staged.hardlink_to(source)
+                staged.replace(link)
+    return result
+
+
+def run_batch(runs, corpus, papers, task, *, pdf_dir=None, workers=4,
+              fast=False, codex='codex', watch=False):
+    """Validate one PDF at a time and feed both note types to a bounded worker pool."""
+    root = reading_root(runs, corpus)
+    pdf_dir = (pdf_dir or root / 'papers').resolve()
+    fetch = task in ('all', 'download')
+    tasks = {'all': tuple(EFFORT), 'download': ()}.get(task, (task,))
+    templates = {t: (PROMPTS / f'{t}.md').read_text(encoding='utf-8') for t in tasks}
+    executable = shutil.which(codex) if tasks else None
+    default_store = pdf_dir == (root / 'papers').resolve()
+    archive = archive_entries(root, corpus, papers) if default_store else {}
+    root.mkdir(parents=True, exist_ok=True)
+    pending = {(key, 'pdf'): 0 for key in papers}
+    ready, active = {}, {}
+    failed = False
+    with ExitStack() as stack:
+        for name in tasks + (('download',) if fetch else ()):
+            lock = stack.enter_context((root / f'.{name}.lock').open('a'))
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        client = stack.enter_context(closing(PDFClient(runs / 'local_reading')))
+        downloader = stack.enter_context(ThreadPoolExecutor(1))
+        pool = stack.enter_context(ThreadPoolExecutor(workers))
+        while pending or active:
+            if watch and (root / 'PAUSE').exists():
+                time.sleep(5)
+                continue
+            downloading = any(t == 'pdf' for _, t in active.values())
+            for job, after in list(pending.items()):
+                key, step = job
+                if after > time.time():
+                    continue
+                if step == 'pdf':
+                    if downloading:
+                        continue
+                    entry = archive.get(key, {})
+                    if entry.get('byline_excerpt') and not entry.get('pdf'):
+                        files = archived_files(root, key, entry)
+                        if not files['byline_excerpt'].is_file():
+                            raise FileNotFoundError(f'Missing archived byline: {key}')
+                        print(key, 'archived byline only, skipping full-text processing', flush=True)
+                        del pending[job]
+                        continue
+                    future = downloader.submit(prepare_pdf, client, pdf_dir, key, papers[key],
+                                               fetch=fetch, known_digest=entry.get('pdf_sha256'))
+                    downloading = True
+                else:
+                    if len(active) - int(downloading) >= workers:
+                        continue
+                    future = pool.submit(run_note, root, key, papers[key], ready[key], step,
+                                         fast, executable, templates[step])
+                active[future] = job
+                del pending[job]
+            if not active:
+                if pending:
+                    time.sleep(max(0, min(15, min(pending.values()) - time.time())))
+                continue
+            finished, _ = wait(active, timeout=5, return_when=FIRST_COMPLETED)
+            for future in finished:
+                key, step = active.pop(future)
+                try:
+                    result = future.result()
+                    if step == 'pdf':
+                        ready[key] = result
+                        archived = {}
+                        rated_archive = (default_store and corpus == TOP_RATED
+                                         and (result.parent / 'generation.json').is_file())
+                        if task == 'all' and (key in archive or rated_archive):
+                            archived = archived_files(root, key, archive.get(key))
+                        for name in tasks:
+                            if name in archived:
+                                continue
+                            if task == 'all' and name == 'authors' and not papers[key].get('authors'):
+                                continue
+                            pending[key, name] = 0
+                    print(key, step, result, flush=True)
+                except (ValueError, OSError, subprocess.SubprocessError, DownloadDeferred) as exc:
+                    print(key, step, str(exc), flush=True)
+                    if not watch:
+                        failed = True
+                        continue
+                    if isinstance(exc, DownloadDeferred):
+                        after = exc.until
+                    else:
+                        after = time.time() + (15 if isinstance(exc, FileNotFoundError) else 300)
+                    pending[key, step] = after
+    return int(failed)
+
+
 def run(args):
     runs = BASE_DIR / 'runs'
-    papers = selected_papers(runs, args.corpus)
+    papers = reading_list(runs, args.corpus)
     print(f'{args.corpus}: {len(papers)} papers', flush=True)
     if args.list:
-        for key, url in papers.items():
-            print(key, url)
+        for key, paper in papers.items():
+            print(key, paper_url(paper))
         return 0
-    executable = shutil.which(args.codex)
-    if not executable:
-        raise RuntimeError('Codex CLI not found')
-    folder = runs / 'local_reading' / args.corpus / args.task / ('fast' if args.fast else 'standard')
-    folder.mkdir(parents=True, exist_ok=True)
-    template = (PROMPTS / f'{args.task}.md').read_text(encoding='utf-8')
-    root = args.pdf_dir.resolve()
-    with (folder / '.lock').open('a') as lock, ThreadPoolExecutor(args.workers) as pool:
-        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        pending, active, retry = dict(papers), {}, {}
-        while pending or active:
-            for key, url in list(pending.items()):
-                if len(active) >= args.workers:
-                    break
-                if retry.get(key, 0) > time.monotonic():
-                    continue
-                pdf = root / key / f'{key}.pdf'
-                if not pdf.is_file():
-                    pdf = root / f'{key}.pdf'
-                if pdf.is_file():
-                    job = pool.submit(generate, key, url, pdf, folder, template, args.task,
-                                      args.fast, executable)
-                    active[job] = key
-                    del pending[key]
-            if not active:
-                print(f'Waiting for {len(pending)} PDFs', flush=True)
-                if not args.watch:
-                    return 1
-                time.sleep(15)
-                continue
-            timeout = 15 if args.watch and pending and len(active) < args.workers else None
-            finished, _ = wait(active, timeout=timeout, return_when=FIRST_COMPLETED)
-            for job in finished:
-                key = active.pop(job)
-                try:
-                    print(key, job.result(), flush=True)
-                except (ValueError, OSError, subprocess.SubprocessError) as exc:
-                    print(key, str(exc), flush=True)
-                    if not args.watch:
-                        return 1
-                    pending[key] = papers[key]
-                    retry[key] = time.monotonic() + 300
-    return 0
+    return run_batch(runs, args.corpus, papers, args.task, pdf_dir=args.pdf_dir,
+                     workers=args.workers, fast=args.fast, codex=args.codex, watch=args.watch)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('corpus')
-    parser.add_argument('task', choices=EFFORT)
+    parser.add_argument('task', choices=('download', 'all', *EFFORT))
     parser.add_argument('--pdf-dir', type=Path)
     parser.add_argument('--list', action='store_true', help='Only list the default selection')
     parser.add_argument('--workers', type=int, default=4)
@@ -158,10 +238,8 @@ def main():
     parser.add_argument('--fast', action='store_true', help='Request priority service')
     parser.add_argument('--watch', action='store_true', help='Wait for missing PDFs and retry failures')
     args = parser.parse_args()
-    if args.corpus == TOP_RATED and args.pdf_dir is None:
-        args.pdf_dir = BASE_DIR / 'runs' / 'local_reading' / TOP_RATED / 'papers'
-    if args.workers < 1 or (not args.list and not args.pdf_dir):
-        parser.error('Use positive --workers and specify --pdf-dir unless listing')
+    if args.workers < 1:
+        parser.error('Use positive --workers')
     return run(args)
 
 
