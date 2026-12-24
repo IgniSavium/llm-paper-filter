@@ -21,7 +21,7 @@ from .selection import TOP_RATED, reading_list, reading_root
 
 MODEL = 'gpt-6.3-astra'
 EFFORT = {'authors': 'medium', 'explanation': 'high'}
-PROMPTS = BASE_DIR / 'prompts'
+PROMPTS = Path(__file__).with_name('prompts')
 
 
 def selected_papers(runs, corpus):

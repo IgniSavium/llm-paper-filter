@@ -6,7 +6,7 @@ notes from the full PDFs and build a searchable library for your own computer.
 The library opens in a browser or in VS Code. It works offline once built.
 
 The repository tracks the [reader code](../openreview/local_reading/) and
-[prompts](../openreview/prompts/). PDFs, notes, bookmarks and built packages
+[prompts](../openreview/local_reading/prompts/). PDFs, notes, bookmarks and built packages
 stay out of Git and GitHub Pages. Generating notes uses your signed-in Codex
 account and sends paper content to the model. Author research also uses web
 search. Use papers you have permission to process.
@@ -105,13 +105,13 @@ python -m openreview.local_reading ICLR_2027_top_rated explanation
 ```
 
 Each paper runs in a separate read-only Codex session. The
-[explanation prompt](../openreview/prompts/explanation.md) uses high reasoning
+[explanation prompt](../openreview/local_reading/prompts/explanation.md) uses high reasoning
 effort with search disabled. Its historical `{paper_openreview_url}` field
 receives the absolute local PDF path. Check key claims against the paper,
 especially when the available PDF predates the acceptance decision.
 
 For a collection with public author names and signed PDFs, you can also run
-the [author prompt](../openreview/prompts/authors.md). It uses medium reasoning
+the [author prompt](../openreview/local_reading/prompts/authors.md). It uses medium reasoning
 effort, the official paper link and live search. Verify author roles and
 citation dates against the cited sources.
 
