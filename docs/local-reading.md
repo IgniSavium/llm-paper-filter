@@ -24,14 +24,56 @@ The default list includes papers with a MechInterp or CompGen score of 5.
 Preview it without network access or model calls.
 
 ```sh
-python -m openreview.local_reading ICLR_2027 explanation --list
+python -m openreview.local_reading ICLR_2027 all --list
+python -m openreview.local_reading neurips2026-workshops all --list
 ```
 
+For a workshop batch, put each completed accepted report under
+`openreview/runs/<conference><year>-workshops/gpt-6-luna_runs/<workshop>/`.
+The runner checks the venue and year of every report. When the batch has a
+`pdf-queue.json`, its forum IDs must exactly match the five-point selection.
+
+## Download and generate notes
+
+Main conferences, workshops and the optional reviewer list share the same
+download and note workers. Install Poppler for `pdftotext`. For automatic
+downloads, install the official OpenReview SDK once in an isolated environment
+to keep it separate from the repository's `openreview` package.
+
+```sh
+python -m venv openreview/runs/local_reading/.venv
+openreview/runs/local_reading/.venv/bin/python -m pip install -r requirements-reading.txt
+```
+
+You can also set `OPENREVIEW_SDK_PYTHON` to an existing SDK interpreter.
+Use [local credentials](../openreview/README.md#local-account-credentials)
+for authenticated downloads. A fully cached run needs no SDK or login.
+
+With a signed-in Codex CLI, choose the command for your list.
+
+```sh
+python -m openreview.local_reading NeurIPS_2026 all --watch --workers 4
+python -m openreview.local_reading ICLR_2027 all --watch --workers 4
+python -m openreview.local_reading neurips2026-workshops all --watch --workers 4
+```
+
+Use `download` in place of `all` to fetch and validate PDFs only. With `all`,
+each verified PDF enters the explanation queue immediately. Author notes
+also run when the report provides public names. A download limit leaves
+local work running. The log distinguishes login and PDF errors. All lists
+share the server's retry time in `openreview/runs/local_reading/pdf-retry.json`.
+With `--watch`, a 429 without timing information pauses downloads for an hour
+before retrying.
+
+The default PDF directory is `openreview/runs/local_reading/<corpus>/papers/`
+or `openreview/runs/<batch>/local_reading/papers/` for workshops. The `all`
+command reuses verified historical notes and preserves byline-only entries
+without treating them as full papers. For a manual source, use `--pdf-dir`.
 Save each paper as `<pdf-dir>/<forum-id>.pdf` or
 `<pdf-dir>/<forum-id>/<forum-id>.pdf`. Check the title and byline if you use
 a preprint. The examples below use `openreview/runs/pdfs/ICLR_2027`.
 
-### By reviewer scores
+## Optional list by reviewer scores
 
 The ICLR 2027 high-rated list covers all research areas. Start with the
 [report built from public chair decisions](../openreview/README.md#iclr-2027-public-decisions).
@@ -41,7 +83,7 @@ exactly two ratings of 4. Reviewer confidence is displayed separately.
 
 ```sh
 python -m openreview.local_reading.ratings --include-two --download
-python -m openreview.local_reading ICLR_2027_top_rated explanation --list
+python -m openreview.local_reading ICLR_2027_top_rated all --list
 ```
 
 OpenReview may require [local credentials](../openreview/README.md#local-account-credentials).
@@ -52,7 +94,7 @@ interruption, run `python -m openreview.local_reading.ratings --download`
 to reuse the selection and check existing PDFs. Use `--refresh` to recompute
 the list, including `--include-two` again if desired.
 
-## Generate Markdown
+## Run a single note task from local PDFs
 
 Use a signed-in Codex CLI with access to GPT-6.3 Astra. Choose the command for
 your list. The high-rated collection uses its own PDF directory by default.
@@ -81,9 +123,13 @@ Set `--workers N` to control concurrency, `--fast` to request priority service,
 or `--codex PATH` to select a CLI. A one-shot run exits with an error if a
 PDF is missing or a worker fails. Rerun the command to resume. For a long
 batch, use `--watch` inside tmux to wait for PDFs and retry failed jobs.
+To pause dispatch while watching, create a file named `PAUSE` in the list's
+local reading directory. Remove it to resume. Active workers can finish.
 
 The runner saves the final answer and checksums under
-`openreview/runs/local_reading/<corpus>/<task>/<standard-or-fast>/`.
+`<local reading directory>/<task>/<standard-or-fast>/`. Existing workshop
+queues retain their original per-paper markers and service tiers directly
+under `<task>/` so that resuming a mixed batch reuses every verified answer.
 It checks for PDF access, completion and an exact match between the response
 and the Markdown file. Author sessions must also show a search event.
 

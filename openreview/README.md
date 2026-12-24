@@ -35,9 +35,11 @@ accepted reader.
 
 ## Local reading
 
-An accepted report can also serve as the starting point for a personal
-reading list. Choose papers by research interest or use public reviewer
-scores for ICLR 2027. The [local reading guide](../docs/local-reading.md)
+Main conferences and workshop batches use the same PDF and note workflow.
+Preview the five-point papers with
+`python -m openreview.local_reading NeurIPS_2026 all --list` or use
+`neurips2026-workshops` for the workshop batch. The optional ICLR 2027
+reviewer list uses the same workers. The [local reading guide](../docs/local-reading.md)
 covers PDF preparation, Markdown explanations, optional author biographies
 and offline reading in VS Code or a browser. These steps run independently
 of the schedule and GitHub Pages export.
