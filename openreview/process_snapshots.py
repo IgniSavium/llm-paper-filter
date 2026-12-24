@@ -13,7 +13,7 @@ from daily_arxiv.cli.common import run
 from daily_arxiv.fetching.snapshots import load_paper_input, paper_info_digest
 from paper_processing.storage import write_json
 from daily_arxiv.filtering.pipeline import translation_contract_sha256, validate_translated_paper, reuse_completed_input
-from daily_arxiv.filtering.prompts import PROMPT_SHA256
+from paper_processing.prompts import PROMPT_SHA256
 from openreview.fetching import BASE_DIR, CONFERENCES, PAPER_STATUSES, corpus_name, is_accepted_paper, is_submitted_paper, venue_id
 from openreview.run_openreview import build_command
 

@@ -11,7 +11,7 @@ from zoneinfo import ZoneInfo
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from daily_arxiv.fetching.snapshots import paper_info_digest
-from daily_arxiv.filtering.prompts import validate_evaluation
+from paper_processing.prompts import validate_evaluation
 from openreview.site import published_corpora
 
 METRICS = {'mech': 'MechInterp = 5', 'comp': 'CompGen = 5',

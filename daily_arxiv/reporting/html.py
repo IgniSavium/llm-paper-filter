@@ -12,8 +12,8 @@ from urllib.parse import urlparse
 import os
 import shutil
 
-from daily_arxiv.filtering.prompts import CATEGORIES, PROMPT_SHA256, category_labels, DEFAULT_FILTER_EXPRESSION, report_categories
-from daily_arxiv.math_text import MATH_PATTERN, normalize_math_source
+from paper_processing.prompts import CATEGORIES, PROMPT_SHA256, category_labels, DEFAULT_FILTER_EXPRESSION, report_categories
+from paper_processing.math_text import MATH_PATTERN, normalize_math_source
 from daily_arxiv.reporting.venues import conference_tags
 
 

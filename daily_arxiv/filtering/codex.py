@@ -2,7 +2,10 @@
 
 import argparse
 from daily_arxiv.fetching.snapshots import DEFAULT_PAPER_INFO_DIR, get_papers, load_paper_input, paper_info_digest
-from daily_arxiv.filtering.prompts import CATEGORIES, PROMPT_SHA256, SYSTEM_PROMPT, validate_evaluation, normalize_evaluation, evaluation_score, format_categories
+from paper_processing.prompts import (
+    DATA_BOUNDARY, TRANSLATION_PROMPT, CATEGORIES, PROMPT_SHA256, SYSTEM_PROMPT,
+    validate_evaluation, normalize_evaluation, evaluation_score, format_categories,
+)
 from daily_arxiv.reporting.html import generate_mobile_html_report
 import json
 import os
@@ -19,7 +22,7 @@ from datetime import datetime, timezone, timedelta
 
 MODEL = "gpt-6-luna"
 from daily_arxiv.filtering.pipeline import (
-    MATH_PATTERN, TRANSLATION_PROMPT, DATA_BOUNDARY, TranslationContentError,
+    MATH_PATTERN, TranslationContentError,
     result_schema, validate_results, validate_translation_math,
     split_translation_text, assemble_translation, decode_translation_parts,
     process_batches, save_reports, load_filter_input, paper_prompt, run_filter, reuse_completed_input, needs_inference,

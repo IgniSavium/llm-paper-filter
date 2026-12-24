@@ -88,7 +88,7 @@ author assessments; it does not perform research or update daily reports.
 Dates refer to **UTC arXiv OAI metadata modification dates**, not submission or
 announcement dates. Historical queries use currently available metadata.
 
-Customize the [filter prompt](daily_arxiv/filtering/prompts.py).
+Customize the [filter prompt](paper_processing/prompts.py).
 See [advanced usage](docs/usage.md) for date ranges and local vLLM models.
 
 ## Conference papers (OpenReview)

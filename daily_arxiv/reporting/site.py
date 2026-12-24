@@ -13,7 +13,7 @@ import tempfile
 from zoneinfo import ZoneInfo
 
 from daily_arxiv.paths import PROJECT_DIR, RUNS_DIR
-from daily_arxiv.filtering.prompts import (
+from paper_processing.prompts import (
     CATEGORIES, LEGACY_CATEGORIES, REVIEW_INSTRUCTIONS, PAUSED_DIRECTIONS, report_categories,
 )
 from daily_arxiv.filtering.authors import AUTHOR_PROMPT, PRIORITIES

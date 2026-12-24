@@ -9,7 +9,7 @@ from daily_arxiv.reporting.html import generate_mobile_html_report
 from daily_arxiv.reporting.artifacts import load_completed_report, without_translation
 from daily_arxiv.fetching.snapshots import paper_info_digest
 from daily_arxiv.filtering.pipeline import translation_contract_sha256, validate_translated_paper
-from daily_arxiv.filtering.prompts import validate_evaluation
+from paper_processing.prompts import validate_evaluation
 from openreview.archive import CONFERENCES, render_archive
 
 CATEGORIES = ('MechInterp', 'CompGen')

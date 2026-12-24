@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 from daily_arxiv.reporting.artifacts import load_completed_report
 from daily_arxiv.filtering.codex import CodexClient
 from daily_arxiv.filtering.pipeline import process_batches, save_reports
-from daily_arxiv.filtering.prompts import CATEGORIES, evaluation_score, normalize_evaluation
+from paper_processing.prompts import CATEGORIES, evaluation_score, normalize_evaluation
 from openreview.fetching import (
     API_URLS, BASE_DIR, OpenReviewClient, load_credentials, normalize_note, value,
 )

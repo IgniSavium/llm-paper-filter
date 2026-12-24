@@ -6,9 +6,11 @@ from daily_arxiv.paths import RUNS_DIR
 import sys
 import tempfile
 
-from daily_arxiv.filtering.prompts import SYSTEM_PROMPT, CATEGORIES, evaluation_score
+from paper_processing.prompts import (
+    DATA_BOUNDARY, TRANSLATION_PROMPT, SYSTEM_PROMPT, CATEGORIES, evaluation_score,
+)
 from daily_arxiv.filtering.pipeline import (
-    TRANSLATION_PROMPT, DATA_BOUNDARY, TranslationContentError,
+    TranslationContentError,
     result_schema, validate_results, decode_translation_parts, paper_prompt,
     process_batches, load_filter_input, run_filter, save_reports, reuse_completed_input, needs_inference,
 )

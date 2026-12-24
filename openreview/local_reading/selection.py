@@ -2,7 +2,7 @@
 import json
 import re
 
-from daily_arxiv.filtering.prompts import CATEGORIES
+from paper_processing.prompts import CATEGORIES
 from daily_arxiv.reporting.artifacts import load_completed_report
 
 TOP_RATED = 'ICLR_2027_top_rated'

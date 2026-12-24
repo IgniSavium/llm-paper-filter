@@ -6,7 +6,7 @@ from pathlib import Path
 
 from daily_arxiv.fetching.updates import version_key
 from daily_arxiv.filtering.pipeline import save_reports
-from daily_arxiv.filtering.prompts import evaluation_score
+from paper_processing.prompts import evaluation_score
 from daily_arxiv.fetching.snapshots import paper_info_digest
 from daily_arxiv.reporting.artifacts import load_completed_report, content_key
 
