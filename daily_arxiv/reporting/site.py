@@ -18,7 +18,7 @@ from paper_processing.prompts import (
 )
 from daily_arxiv.filtering.authors import AUTHOR_PROMPT, PRIORITIES
 from daily_arxiv.reporting.artifacts import load_completed_report
-from daily_arxiv.reporting.html import generate_mobile_html_report
+from daily_arxiv.reporting.html import archive_reader, generate_mobile_html_report, heading_font_css, pages_theme_css
 from daily_arxiv.reporting.venues import conference_tags
 
 FIRST_DATE = '2026-10-08'
@@ -33,6 +33,136 @@ def report_generation_digest(reports):
 def release_cutoff(now=None, timezone='Asia/Shanghai', day_lag=2):
     now = now or datetime.now(ZoneInfo(timezone))
     return (now.astimezone(ZoneInfo(timezone)).date() - timedelta(days=day_lag)).isoformat()
+
+
+def _archive_month(month, days, expanded):
+    # Use a shared scale within each month. Directions can overlap.
+    categories = list(dict.fromkeys(key for day in days for key in day['score_5_counts']))
+    scale = max((n for day in days for n in day['score_5_counts'].values()), default=0) or 1
+    priorities = any(day.get('priority_counts') for day in days)
+    year, number = month.split('-')
+    count = sum(bool(day['url']) for day in days)
+    paired = categories == ['MechInterp', 'CompGen'] and priorities
+    layout = 'ledger'
+    if len(categories) > 2:
+        layout += ' legacy'
+    elif paired:
+        layout += ' paired'
+    if priorities:
+        layout += ' with-priority'
+    columns = ''.join(f'<span class="direction {key}">{key}</span>' for key in categories)
+    if priorities:
+        columns += '<span class="priority-label" title="合计优先级 ① 与 ② 的论文数">优先读 <small>① + ②</small></span>'
+        if paired:
+            tiers = ''.join(f'<span>{tier}</span>' for tier in PRIORITIES)
+            if any(day.get('priority_unanalyzed') for day in days):
+                tiers += '<span>未分析</span>'
+            columns += f'<span class="tier-labels">{tiers}</span>'
+    heading = (f'<summary><span class="month-title">{year} 年 {int(number)} 月</span>'
+               f'<span class="month-meta">{count} 份日报</span></summary>')
+    labels = ('<div class="columns column-labels" aria-hidden="true">'
+              f'<span>日期</span><span>候选</span>{columns}</div>')
+    rows = '\n'.join(_archive_row(day, categories, scale, priorities) for day in days)
+    opened = ' open' if expanded else ''
+    return (f'<details class="archive-month" data-month="{month}"{opened}>{heading}'
+            f'<div class="{layout}" style="--directions:{len(categories)}">{labels}'
+            f'<div class="series"><ul class="archive">{rows}</ul>'
+            '<svg aria-hidden="true"></svg></div></div></details>')
+
+
+def _archive_row(row, categories, scale, priorities):
+    iso = row['date']
+    day = date.fromisoformat(iso)
+    weekday = '一二三四五六日'[day.weekday()]
+    stamp = (f'<time datetime="{iso}" aria-label="{iso} 周{weekday}">'
+             f'{day:%m.%d}<small>周{weekday}</small></time>')
+    if not row['url']:
+        detail = '未找到有效更新' if row['status'] == 'no_updates' else '无符合筛选条件的论文'
+        return f'<li class="columns archive-empty" aria-description="{detail}">{stamp}</li>'
+
+    cells = []
+    for key in categories:
+        value = row['score_5_counts'].get(key)
+        label = f'<span class="sr-only score-label">{key} 5 分 </span>'
+        if value is None:
+            cells.append(f'<span class="score missing">{label}—</span>')
+        else:
+            cells.append(f'<span class="score {key}" data-ratio="{value / scale:.4f}">{label}{value}</span>')
+
+    breakdown = ''
+    counts = row.get('priority_counts')
+    if counts:
+        total = counts['①'] + counts['②']
+        cells.append(f'<b class="priority-total" data-ratio="{total / scale:.4f}">'
+                     f'<span class="sr-only">优先读 ① + ② </span>{total}</b>')
+        tiers = ''.join(f'<span><span class="tier">{tier} </span>{counts[tier]}</span>' for tier in PRIORITIES)
+        if row.get('priority_unanalyzed'):
+            tiers += f'<span class="unrated"><span class="tier">未分析 </span>{row["priority_unanalyzed"]}</span>'
+        breakdown = f'<span class="breakdown">{tiers}</span>'
+    elif priorities:
+        cells.append('<span class="priority-total missing"><span class="sr-only">优先级未分析</span>—</span>')
+    return (f'<li><a class="columns entry" href="{row["url"]}">{stamp}'
+            f'<span class="candidates"><span class="sr-only">候选 </span>{row["papers"]}</span>{"".join(cells)}'
+            f'<span class="go" aria-hidden="true">↗</span>{breakdown}</a></li>')
+
+
+def _render_index(entries, latest, first_date, conference_section):
+    """Render the archive independently of snapshot selection and file updates."""
+    months = {}
+    for row in entries:
+        months.setdefault(row['date'][:7], []).append(row)
+    # A month can begin with empty days. Keep the latest readable month visible too.
+    latest_month = latest['date'][:7] if latest else None
+    groups = [_archive_month(month, days, index == 0 or month == latest_month)
+              for index, (month, days) in enumerate(months.items())]
+    if latest:
+        latest_card = (f'<a class="latest" href="{latest["url"]}">'
+                       '<strong>阅读最新日报 <span aria-hidden="true">→</span></strong>'
+                       f'<time datetime="{latest["date"]}">{latest["date"]}</time>'
+                       f'<span>{latest["papers"]} 篇候选</span></a>')
+    elif entries:
+        latest_card = '<p>暂无有效日报，已检查的日期见下方归档。</p>'
+    else:
+        latest_card = f'<p>首份日报 · {first_date} 正在生成评分和双语摘要。</p>'
+    # Use the actual prompt sections, so the displayed rubric follows code changes.
+    interests, common = REVIEW_INSTRUCTIONS.split('READING PREFERENCE', 1)
+    intro, directions = interests.split('RESEARCH INTERESTS', 1)
+    sections = re.split(r'(?m)^\d+\. ', directions)[1:]
+    if len(sections) != len(CATEGORIES):
+        raise ValueError('Expected one prompt section per research category')
+    prompt_cards = []
+    for category, section in zip(CATEGORIES, sections):
+        heading, text = section.strip().split('\n', 1)
+        subtitle = heading.split(' — ', 1)[1]
+        prompt_cards.append(f'<details><summary>{escape(category)}<small>{escape(subtitle)}</small></summary>'
+                            f'<pre class="prompt" lang="en">{escape(text.strip())}</pre></details>')
+    historical_sections = re.split(r'(?m)^\d+\. ', PAUSED_DIRECTIONS)[1:]
+    paused_cards = []
+    paused_categories = [category for category in LEGACY_CATEGORIES if category not in CATEGORIES]
+    for category, section in zip(paused_categories, historical_sections, strict=True):
+        heading, text = section.strip().split('\n', 1)
+        subtitle = heading.split(' — ', 1)[1]
+        paused_cards.append(f'<details><summary>{escape(category)}<small>{escape(subtitle)}</small></summary>'
+                            f'<pre class="prompt" lang="en">{escape(text.strip())}</pre></details>')
+    page = (Path(__file__).parent / 'templates/index.html').read_text(encoding='utf-8')
+    replacements = {'PAGES_STYLE': pages_theme_css() + heading_font_css(),
+                    'LATEST_CARD': latest_card, 'ARCHIVE_GROUPS': ''.join(groups),
+                    'CATEGORY_PROMPTS': ''.join(prompt_cards),
+                    'PAUSED_CATEGORY_PROMPTS': ''.join(paused_cards),
+                    'AUTHOR_PROMPT': escape(AUTHOR_PROMPT.strip()),
+                    'COMMON_PROMPT': escape(intro.strip() + '\n\nREADING PREFERENCE' + common)}
+    for key, value in replacements.items():
+        page = page.replace('{{' + key + '}}', value)
+    shortcut = ''
+    if 'id="conference-reports"' in conference_section:
+        css = (Path(__file__).parent / 'templates/conferences.css').read_text(encoding='utf-8')
+        page = page.replace('</head>', f'<style>{css}</style>\n</head>', 1)
+        shortcut = '<a href="#conference-reports" class="top-action conf-shortcut">顶会论文</a>'
+    if 'id="conference-statistics"' in conference_section:
+        shortcut += '<a href="#conference-title" class="top-action">顶会趋势</a>'
+    page = page.replace('{{CONFERENCE_SHORTCUT}}', shortcut)
+    page = page.replace('{{CONFERENCE_SECTION}}', conference_section)
+    return page
 
 
 def export_site(model_dir, destination, first_date=FIRST_DATE, through_date=None, allow_pending=False,
@@ -101,8 +231,7 @@ def export_site(model_dir, destination, first_date=FIRST_DATE, through_date=None
         source = Path(generate_mobile_html_report(published, day, destination, metadata=metadata,
                                                   venue_tags=venue_tags))
         content = source.read_text(encoding='utf-8')
-        nav = '<nav style="padding:12px 24px"><a href="../index.html">← 日期归档</a></nav>'
-        content = re.sub(r'(<body\b[^>]*>)', lambda m: m[1] + nav, content, count=1, flags=re.I)
+        content = archive_reader(content, '../index.html', '日报归档')
         (reports / source.name).write_text(content, encoding='utf-8')
         source.unlink()
         counts = {category: sum(p.get('eval', {}).get('scores', {}).get(category) == 5
@@ -119,82 +248,6 @@ def export_site(model_dir, destination, first_date=FIRST_DATE, through_date=None
     for stale in reports.glob('report_*.html'):
         if stale.name not in keep:
             stale.unlink()
-    def score_counts(row):
-        scores = '<div class="score-counts">' + ''.join(
-            f'<span class="score-count">{category} · 5 分<b>{row["score_5_counts"][category]} 篇</b></span>'
-            for category in row["score_5_counts"]) + '</div>'
-        counts = row.get('priority_counts')
-        if not counts:
-            return scores
-        first, second = counts['①'], counts['②']
-        def marker(tier):
-            rank = PRIORITIES.index(tier) + 1
-            return f'<span class="summary-tier" role="img" aria-label="优先级{tier}">{rank}</span>'
-
-        remaining = '<span class="priority-separator">·</span>'.join(
-            f'<span class="priority-pair">{marker(tier)}<span>{counts[tier]}</span></span>'
-            for tier in PRIORITIES[2:])
-        if row.get('priority_unanalyzed'):
-            remaining += f'<span> · 未分析 {row["priority_unanalyzed"]}</span>'
-        return ('<div class="entry-counts">' + scores
-                + '<div class="priority-summary" aria-label="阅读优先级统计">'
-                f'<span class="priority-equation">{marker("①")}<span>+</span>{marker("②")}'
-                f'<span>=</span><span>{first}</span><span>+</span><span>{second}</span><span>=</span>'
-                f'<strong class="priority-total">{first + second}</strong></span>'
-                f'<span class="priority-other">{remaining}</span></div></div>')
-
-    months = {}
-    for row in entries:
-        months.setdefault(row['date'][:7], []).append(row)
-    groups = []
-    def archive_row(row):
-        if not row['url']:
-            label = '未找到有效更新' if row['status'] == 'no_updates' else '无符合筛选条件的论文'
-            return (f'<li class="archive-empty"><time datetime="{row["date"]}">{row["date"]}</time>'
-                    f'<span>{label}</span></li>')
-        return (f'<li><div class="archive-heading"><a href="{row["url"]}"><time datetime="{row["date"]}">{row["date"]}</time> ↗</a>'
-                f'<span class="paper-count">{row["papers"]} 篇候选论文</span></div>{score_counts(row)}</li>')
-    for index, (month, days) in enumerate(months.items()):
-        year, number = month.split('-')
-        rows = '\n'.join(archive_row(row) for row in days)
-        expanded = ' open' if index == 0 else ''
-        groups.append(f'<details class="archive-month" data-month="{month}"{expanded}>'
-                      f'<summary><span class="month-chevron" aria-hidden="true">›</span>'
-                      f'<span>{year} 年 {int(number)} 月</span><span class="month-meta">{sum(bool(row["url"]) for row in days)} 份日报</span></summary>'
-                      f'<ul class="archive">{rows}</ul></details>')
-    latest = next((row for row in entries if row['url']), None)
-    latest_card = (f'<a class="latest" href="{latest["url"]}"><strong>阅读最新日报 · {latest["date"]} ↗</strong>'
-                   f'<span class="description">{latest["papers"]} 篇候选论文</span>{score_counts(latest)}</a>'
-                   if latest else ('<div class="latest"><strong>暂无有效日报</strong><span class="description">已检查的日期见下方归档。</span></div>' if entries
-                                   else f'<div class="latest"><strong>首份日报 · {first_date}</strong><span class="description">正在生成评分和双语摘要，完成后自动上线。</span></div>'))
-    # Use the actual prompt sections, so the displayed rubric follows code changes.
-    interests, common = REVIEW_INSTRUCTIONS.split('READING PREFERENCE', 1)
-    intro, directions = interests.split('RESEARCH INTERESTS', 1)
-    sections = re.split(r'(?m)^\d+\. ', directions)[1:]
-    if len(sections) != len(CATEGORIES):
-        raise ValueError('Expected one prompt section per research category')
-    prompt_cards = []
-    for category, section in zip(CATEGORIES, sections):
-        heading, text = section.strip().split('\n', 1)
-        subtitle = heading.split(' — ', 1)[1]
-        prompt_cards.append(f'<details><summary>{escape(category)}<small>{escape(subtitle)}</small></summary>'
-                            f'<pre class="prompt" lang="en">{escape(text.strip())}</pre></details>')
-    historical_sections = re.split(r'(?m)^\d+\. ', PAUSED_DIRECTIONS)[1:]
-    paused_cards = []
-    paused_categories = [category for category in LEGACY_CATEGORIES if category not in CATEGORIES]
-    for category, section in zip(paused_categories, historical_sections, strict=True):
-        heading, text = section.strip().split('\n', 1)
-        subtitle = heading.split(' — ', 1)[1]
-        paused_cards.append(f'<details><summary>{escape(category)}<small>{escape(subtitle)}</small></summary>'
-                            f'<pre class="prompt" lang="en">{escape(text.strip())}</pre></details>')
-    page = (Path(__file__).parent / 'templates/index.html').read_text(encoding='utf-8')
-    replacements = {'LATEST_CARD': latest_card, 'ARCHIVE_GROUPS': ''.join(groups),
-                    'CATEGORY_PROMPTS': ''.join(prompt_cards),
-                    'PAUSED_CATEGORY_PROMPTS': ''.join(paused_cards),
-                    'AUTHOR_PROMPT': escape(AUTHOR_PROMPT.strip()),
-                    'COMMON_PROMPT': escape(intro.strip() + '\n\nREADING PREFERENCE' + common)}
-    for key, value in replacements.items():
-        page = page.replace('{{' + key + '}}', value)
     if update_openreview:
         from openreview.site import export_openreview
         conference_section = export_openreview(PROJECT_DIR / 'openreview', destination)
@@ -205,17 +258,8 @@ def export_site(model_dir, destination, first_date=FIRST_DATE, through_date=None
         existing = previous.read_text(encoding='utf-8') if previous.exists() else ''
         match = re.search(r'<section id="openreview"[ >].*?</section>', existing, re.S)
         conference_section = match[0] if match else ''
-    shortcut = ''
-    if 'id="conference-reports"' in conference_section:
-        css = (Path(__file__).parent / 'templates/conferences.css').read_text(encoding='utf-8')
-        page = page.replace('</head>', f'<style>{css}</style>\n</head>', 1)
-        shortcut = ('<a href="#conference-reports" class="top-action conf-shortcut">'
-                    '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">'
-                    '<path d="M12 4v16M3 4c3-1 6-1 9 1 3-2 6-2 9-1v15c-3-1-6-1-9 1-3-2-6-2-9-1Z"/>'
-                    '</svg>顶会论文</a>')
-    page = page.replace('{{CONFERENCE_SHORTCUT}}', shortcut)
-    if conference_section:
-        page = page.replace('</main>', conference_section + '\n</main>', 1)
+    latest = next((row for row in entries if row['url']), None)
+    page = _render_index(entries, latest, first_date, conference_section)
     (destination / 'index.html').write_text(page, encoding='utf-8')
     url = escape(latest['url'] if latest else 'index.html', quote=True)
     (destination / 'latest.html').write_text(f'<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta http-equiv="refresh" content="0;url={url}"><title>最新日报</title></head><body><a href="{url}">阅读最新日报</a></body></html>', encoding='utf-8')

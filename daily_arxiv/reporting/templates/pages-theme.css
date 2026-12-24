@@ -1,0 +1,16 @@
+/* Shared by the archive, embedded charts and Pages readers.
+   Keep labels darker than the softer plot inks on light paper. */
+:root {
+  color-scheme:light;
+  --bg:#faf9f4; --text:#1b312d; --muted:#5b6b66; --border:#d7ddd6;
+  --accent:#126859; --comp:#5364a8; --amber:#925d08;
+  --jade-line:#207364; --blue-line:#6c7dc1; --gold-line:#b57b19;
+  --soft:#eaf1ec; --surface:#fffefa; --reason:#f3f1e9;
+}
+:root[data-theme=dark] {
+  color-scheme:dark;
+  --bg:#131e1f; --text:#e6eae3; --muted:#a7b9b4; --border:#344546;
+  --accent:#91d3bc; --comp:#b4bfff; --amber:#f4cd82;
+  --jade-line:#78c1a9; --blue-line:#a6b3fb; --gold-line:#ebc36e;
+  --soft:#223837; --surface:#192728; --reason:#1b292a;
+}

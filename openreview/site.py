@@ -5,7 +5,8 @@ from pathlib import Path
 import re
 import shutil
 
-from daily_arxiv.reporting.html import generate_mobile_html_report
+from daily_arxiv.paths import TEMPLATE_PATH
+from daily_arxiv.reporting.html import archive_reader, generate_mobile_html_report, heading_font_css, pages_theme_css
 from daily_arxiv.reporting.artifacts import load_completed_report, without_translation
 from daily_arxiv.fetching.snapshots import paper_info_digest
 from daily_arxiv.filtering.pipeline import translation_contract_sha256, validate_translated_paper
@@ -100,8 +101,7 @@ def export_openreview(source, destination):
         report = Path(generate_mobile_html_report(papers, day, output / name, metadata,
                                                   page_size=50, asset_dir=output / 'assets'))
         content = report.read_text(encoding='utf-8')
-        nav = '<nav style="padding:12px 24px"><a href="../../../index.html#conference-reports">← 顶会论文归档</a></nav>'
-        content = re.sub(r'(<body\b[^>]*>)', lambda m: m[1] + nav, content, count=1, flags=re.I)
+        content = archive_reader(content, '../../../index.html#conference-reports', '顶会论文归档')
         report.write_text(content, encoding='utf-8')
         rows.append(dict(conference=conference, year=year, status=status, papers=len(papers),
                          score_5_total=sum(any(p['eval']['scores'][c] == 5 for c in CATEGORIES)
@@ -135,18 +135,11 @@ def write_archive(rows, output, statistics):
             if asset.is_file() and asset.suffix in ('.html', '.json', '.csv', '.svg'):
                 shutil.copyfile(asset, stats_output / asset.name)
         embedded = (statistics / 'index.html').read_text(encoding='utf-8')
-        embedded_style = """<style>
-html,body{overflow:hidden}
-.shell{max-width:none;margin:0;padding:0}
-.masthead{display:none}
-.report{margin-top:0;border-radius:10px;box-shadow:none}
-.chart-wrap{overflow:visible}
-.chart{min-width:0}
-@media(max-width:760px){.shell{padding:0}.chart{min-width:0}.chart-wrap{overflow:visible}}
-</style>"""
-        embedded = embedded.replace('</head>', embedded_style + '</head>', 1)
+        embedded_head = TEMPLATE_PATH.with_name('statistics.html').read_text(encoding='utf-8')
+        embedded_head = embedded_head.replace('{{PAGES_STYLE}}', pages_theme_css() + heading_font_css())
+        embedded = embedded.replace('</head>', embedded_head + '</head>', 1)
         (stats_output / 'embedded.html').write_text(embedded, encoding='utf-8')
-        analysis = '''<iframe id="conference-statistics" title="AI 顶会论文方向统计分析" src="openreview/direction_statistics/embedded.html" scrolling="no" style="display:block;width:100%;height:720px;border:0;overflow:hidden" loading="lazy"></iframe>
+        analysis = '''<iframe id="conference-statistics" title="顶会历年 5 分论文与录用趋势" src="openreview/direction_statistics/embedded.html" scrolling="no" style="display:block;width:100%;height:720px;border:0;overflow:hidden" loading="lazy"></iframe>
 <script>
 (function () {
  const frame = document.getElementById('conference-statistics');
@@ -166,7 +159,7 @@ html,body{overflow:hidden}
  });
 })();
 </script>'''
-    return ('<section id="openreview" aria-labelledby="conference-title" style="margin-top:48px;padding-top:16px;border-top:1px solid var(--line)">'
-            '<h2 id="conference-title">AI 顶会 · 研究方向统计</h2>'
-            '<p class="note">统计范围为 ICLR、ICML 和 NeurIPS。<a href="#conference-reports">查看全部会议报告 ↓</a></p>'
+    return ('<section id="openreview" aria-labelledby="conference-title" style="margin-top:48px;padding-top:16px;border-top:1px solid var(--border)">'
+            '<h2 id="conference-title">顶会论文与录用趋势</h2>'
+            '<p class="note">对比 ICLR、ICML 和 NeurIPS 历年的 5 分论文、录用数与录用率。<a href="#conference-reports">查看全部会议报告 ↓</a></p>'
             + analysis + archive + '</section>')

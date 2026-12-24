@@ -500,6 +500,203 @@ class ReaderBrowserTests(unittest.TestCase):
         self.page.wait_for_function("!document.querySelector('.read-toggle').checked")
         self.assertEqual(self.errors, [])
 
+    def test_pages_archive_priority_curve_uses_direction_scale_and_skips_missing_counts(self):
+        from daily_arxiv.reporting.site import _render_index
+        latest = dict(date='2026-12-03', url='new.html', papers=6,
+                      score_5_counts=dict(MechInterp=4, CompGen=2),
+                      priority_counts={'①': 1, '②': 1, '③': 4, '④': 0, '⑤': 0})
+        older = dict(latest, date='2026-12-02', url='old.html', priority_counts=None)
+        zero = dict(latest, date='2026-12-01', url='zero.html',
+                    score_5_counts=dict(MechInterp=4, CompGen=0),
+                    priority_counts={'①': 0, '②': 0, '③': 4, '④': 0, '⑤': 0})
+        html = _render_index([latest, older, zero], latest, zero['date'], '')
+        self.page.route(self.base + '/index.html', lambda r: r.fulfill(content_type='text/html', body=html))
+        self.page.goto(self.base + '/index.html')
+        plot = self.page.locator('.series svg')
+        points = plot.locator('.priority-label circle')
+        points.first.wait_for(state='attached')
+        self.assertEqual(points.count(), 2)
+        self.assertEqual(plot.locator('.priority-label path').count(), 0)  # Gap at the unanalyzed day.
+        self.assertEqual(self.page.locator('.entry .priority-total').first.get_attribute('data-ratio'), '0.5000')
+        x_coords = 'dots => dots.map(dot => dot.cx.baseVal.value)'
+        priority = points.evaluate_all(x_coords)
+        compgen = plot.locator('.CompGen circle').evaluate_all(x_coords)
+        self.assertGreater(priority[0], priority[1])
+        self.assertAlmostEqual(priority[0] - priority[1], compgen[0] - compgen[2], places=3)
+        self.assertEqual(self.errors, [])
+
+    def test_pages_archive_tier_alignment_and_empty_dates(self):
+        from daily_arxiv.reporting.site import _render_index
+        latest = dict(date='2026-12-04', url='new.html', papers=25,
+                      score_5_counts=dict(MechInterp=21, CompGen=4),
+                      priority_counts={'①': 1, '②': 10, '③': 5, '④': 5, '⑤': 3},
+                      priority_unanalyzed=1)
+        older = dict(latest, date='2026-12-03', url='old.html', priority_counts=None)
+        empty = dict(date='2026-12-02', url=None, status='no_updates', papers=0,
+                     score_5_counts=dict(MechInterp=0, CompGen=0))
+        entries = [latest, older, empty, dict(empty, date='2026-12-01', status='no_matches')]
+        html = _render_index(entries, latest, entries[-1]['date'], '')
+        self.page.route(self.base + '/index.html', lambda r: r.fulfill(content_type='text/html', body=html))
+        self.page.goto(self.base + '/index.html')
+        self.assertTrue(self.page.locator('.archive-empty').evaluate_all(
+            'rows => rows.length === 2 && rows.every(r => r.innerText === r.querySelector("time").innerText)'))
+        self.page.check('#show-priority')
+        tiers = self.page.locator('.breakdown > span')
+        self.assertEqual(tiers.count(), 6)
+        for width in (1024, 741, 320):
+            with self.subTest(width=width):
+                self.page.set_viewport_size(dict(width=width, height=800))
+                self.assertFalse(self.page.evaluate('document.documentElement.scrollWidth > innerWidth'))
+                boxes = tiers.evaluate_all('cells => cells.map(c => c.getBoundingClientRect())')
+                self.assertTrue(all(abs(b['y'] - boxes[0]['y']) < 1 for b in boxes[:5]))
+                if width > 740:
+                    headers = self.page.locator('.tier-labels > span')
+                    self.assertEqual(headers.count(), len(boxes))
+                    for i, box in enumerate(boxes):
+                        self.assertAlmostEqual(box['x'], headers.nth(i).bounding_box()['x'], delta=1)
+                    self.assertAlmostEqual(self.page.locator('.priority-total').first.bounding_box()['x'],
+                                           self.page.locator('.priority-total.missing').bounding_box()['x'], delta=1)
+        self.page.set_viewport_size(dict(width=1200, height=800))
+        self.page.uncheck('#show-priority')
+        self.page.locator('.series circle').first.wait_for(state='visible')
+        self.assertEqual(self.errors, [])
+
+    def test_pages_archive_mixed_directions_priority_and_empty_days(self):
+        from daily_arxiv.reporting.site import _render_index
+        counts = dict(MechInterp=2, CompGen=1)
+        newest = dict(date='2026-11-03', url='new.html', papers=2, score_5_counts=counts,
+                      priority_counts={'①': 0, '②': 1, '③': 0, '④': 0, '⑤': 0},
+                      priority_unanalyzed=1)
+        older = dict(date='2026-11-02', url='old.html', papers=4,
+                     score_5_counts=dict(counts, Reasoning=0, Systems=4))
+        empty = dict(date='2026-11-01', url=None, status='no_updates', papers=0,
+                     score_5_counts=dict(MechInterp=0, CompGen=0))
+        previous = dict(older, date='2026-10-30', url='previous.html')
+        # A new month with no reports should not leave every readable month folded.
+        entries = [dict(empty, date='2026-12-01'), newest, older, empty, previous]
+        html = _render_index(entries, newest, previous['date'], '')
+        self.page.route(self.base + '/index.html', lambda r: r.fulfill(content_type='text/html', body=html))
+        self.page.goto(self.base + '/index.html')
+        self.assertEqual(self.page.locator('.latest').get_attribute('href'), newest['url'])
+        self.assertEqual(self.page.locator('.entry:visible').count(), 2)
+        self.assertEqual(self.page.locator('.entry').first.locator('.score.missing').count(), 2)
+        self.assertEqual(self.page.locator('.entry').first.locator('.MechInterp').get_attribute('data-ratio'),
+                         '0.5000')
+        plot = self.page.locator('[data-month="2026-11"] .series svg')
+        plot.locator('circle').first.wait_for(state='attached')
+        self.assertEqual(plot.locator('circle').count(), 6)  # Omit two missing directions, retain the zero.
+        self.assertTrue(self.page.locator('.entry').first.locator('.priority-total').inner_text().endswith('1'))
+        self.assertTrue(self.page.locator('.entry').nth(1).locator('.Reasoning').inner_text().endswith('0'))
+        self.assertTrue(self.page.locator('.breakdown').is_hidden())
+        self.page.check('#show-priority')
+        self.assertIn('未分析 1', self.page.locator('.breakdown').inner_text())
+        self.assertEqual(self.page.locator('.archive-empty:visible').count(), 2)
+        self.page.check('#hide-empty')
+        self.assertEqual(self.page.locator('.archive-empty:visible').count(), 0)
+        self.assertEqual(self.page.locator('.archive-month:visible').count(), 2)
+        self.assertEqual(self.page.locator('.entry:visible').count(), 2)
+        self.page.locator('details.archive-month summary').last.press('Enter')
+        self.assertEqual(self.page.locator('.entry:visible').count(), 3)
+        for width in (320, 390, 741, 1024, 1440):
+            with self.subTest(width=width):
+                self.page.set_viewport_size(dict(width=width, height=844))
+                self.assertFalse(self.page.evaluate('document.documentElement.scrollWidth > innerWidth'))
+                self.assertTrue(self.page.locator('.entry').evaluate_all(
+                    'rows => rows.every(r => r.scrollWidth <= r.clientWidth)'))
+                self.assertTrue(self.page.locator('.breakdown').is_visible())
+                self.assertTrue(self.page.locator('.entry .Systems').last.is_visible())
+        self.assertEqual(self.errors, [])
+
+    def test_pages_conference_paging_remains_usable_at_phone_width(self):
+        from daily_arxiv.reporting.html import archive_reader
+        path = 'conference/html_reports/report_2027-01-01.html'
+        reader = archive_reader((self.root / path).read_text(), '/index.html#conference-reports', '顶会论文归档')
+        self.page.route(self.base + '/' + path, lambda r: r.fulfill(content_type='text/html', body=reader))
+        self.page.set_viewport_size(dict(width=320, height=700))
+        self.open()
+        self.page.select_option('#page-size', '25')
+        self.wait_cards(25)
+        self.page.locator('#next-page').press('Enter')
+        self.page.wait_for_selector('.paper-card[data-title="Paper 025"]')
+        self.assertIn('2 / 5', self.page.locator('#page-position').inner_text())
+        self.assertTrue(self.page.locator('#previous-page').is_enabled())
+        for width in (320, 390, 768):
+            with self.subTest(width=width):
+                self.page.set_viewport_size(dict(width=width, height=700))
+                self.assertLessEqual(self.page.evaluate('document.documentElement.scrollWidth'), width)
+                previous = self.page.locator('#previous-page').bounding_box()
+                following = self.page.locator('#next-page').bounding_box()
+                self.assertLess(previous['x'], following['x'])
+                self.assertAlmostEqual(previous['y'], following['y'], delta=1)
+        self.page.locator('#previous-page').press('Enter')
+        self.page.wait_for_selector('.paper-card[data-title="Paper 000"]')
+        self.assertTrue(self.page.locator('#previous-page').is_disabled())
+        self.assertEqual(self.errors, [])
+
+    def test_pages_back_restores_archive_context_and_theme(self):
+        from daily_arxiv.reporting.site import _render_index
+        path = 'daily/html_reports/report_2027-01-01.html'
+        days = [dict(date=f'2027-{month:02d}-{day:02d}', url=path, papers=1,
+                     score_5_counts=dict(MechInterp=1, CompGen=0),
+                     priority_counts={'①': 1, '②': 0, '③': 0, '④': 0, '⑤': 0})
+                for month in (2, 1) for day in range(20, 0, -1)]
+        index = _render_index(days, days[0], days[-1]['date'], '')
+        url = self.base + '/index.html'
+        self.context.route(url, lambda r: r.fulfill(content_type='text/html', body=index))
+        self.page.set_viewport_size(dict(width=390, height=704))
+        self.page.emulate_media(color_scheme='light')
+        self.page.goto(url)
+        other = self.context.new_page()
+        other.emulate_media(color_scheme='light')
+        other.goto(url)
+        self.page.click('#theme-toggle')
+        other.wait_for_selector('html[data-theme=dark]')
+        other.close()
+        self.page.check('#show-priority')
+        self.page.locator('.archive-month summary').last.click()
+        target = self.page.locator('.archive-month').last.locator('.entry').nth(8)
+        target.evaluate("e => e.scrollIntoView({block:'center'})")
+        top = target.bounding_box()['y']
+        target.press('Enter')
+        self.wait_cards(1)
+        self.page.go_back()
+        self.page.wait_for_selector('.entry:focus')
+        self.assertTrue(self.page.is_checked('#show-priority'))
+        self.assertTrue(target.locator('.breakdown').is_visible())
+        self.assertAlmostEqual(target.bounding_box()['y'], top, delta=2)
+        self.assertEqual(self.errors, [])
+
+    def test_pages_archive_theme_and_reader_return(self):
+        from daily_arxiv.reporting.html import archive_reader
+        from daily_arxiv.reporting.site import _render_index
+        path = 'five-tier/html_reports/report_2027-01-01.html'
+        entry = dict(date='2027-01-01', url=path, papers=6,
+                     score_5_counts=dict(MechInterp=5, CompGen=3))
+        index = _render_index([entry], entry, entry['date'], '')
+        reader = archive_reader((self.root / path).read_text(), '/index.html', '日报归档')
+        self.page.route(self.base + '/index.html', lambda r: r.fulfill(content_type='text/html', body=index))
+        self.page.route(self.base + '/' + path, lambda r: r.fulfill(content_type='text/html', body=reader))
+        self.page.set_viewport_size(dict(width=320, height=844))
+        self.page.emulate_media(color_scheme='light')
+        self.page.goto(self.base + '/index.html')
+        self.page.click('#theme-toggle')
+        self.page.locator('.entry').press('Enter')
+        self.wait_cards(4)
+        self.assertEqual(self.page.locator('html').get_attribute('data-theme'), 'dark')
+        card = self.page.locator('.paper-card:visible').first
+        card.locator('.author-background > summary').click()
+        self.assertTrue(card.locator('.author-evidence').first.is_visible())
+        self.assertLessEqual(self.page.evaluate('document.documentElement.scrollWidth'), 320)
+        self.page.locator('.bookmark-button:visible').first.click()
+        self.page.check('#marked-only')
+        self.page.check('.read-toggle')
+        self.page.click('.archive-nav a')
+        self.assertEqual(self.page.locator('html').get_attribute('data-theme'), 'dark')
+        self.page.click('a.latest')
+        self.page.check('#marked-only')
+        self.assertTrue(self.page.locator('.read-toggle').is_checked())
+        self.assertEqual(self.errors, [])
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -71,7 +71,7 @@ def render_archive(rows, output):
     (output / 'archive.json').write_text(json.dumps(rows, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     assets = _brand_assets(output)
     total = sum(row['score_5_total'] for row in rows)
-    parts = [f'''<div class="conf-archive">{_symbol()}<div class="conf-intro"><h2 id="conference-reports">顶会论文归档</h2><div class="conf-sum" title="每场会议内，两个方向都达到 5 分的论文只计一次">{STAR}<b>{total:,}</b> 篇 5 分论文</div><a href="#conference-title">方向统计 ↑</a></div>
+    parts = [f'''<div class="conf-archive">{_symbol()}<div class="conf-intro"><h2 id="conference-reports">顶会论文归档</h2><div class="conf-sum" title="每场会议内，两个方向都达到 5 分的论文只计一次">{STAR}<b>{total:,}</b> 篇 5 分论文</div><a href="#conference-title">顶会趋势 ↑</a></div>
 <div class="conf-years">''']
     for year, group in groupby(rows, key=lambda row: row['year']):
         parts.append(f'<div class="conf-year" id="year-{year}"><h3>{year}</h3>'

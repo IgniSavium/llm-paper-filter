@@ -2,7 +2,7 @@
 from html import escape
 import base64
 import hashlib
-from daily_arxiv.paths import KATEX_DIR, TEMPLATE_PATH
+from daily_arxiv.paths import DAILY_DIR, KATEX_DIR, TEMPLATE_PATH
 from functools import lru_cache
 import json
 import math
@@ -22,6 +22,30 @@ PROCEEDINGS = {
     'proceedings.colm.cc': 'COLM Proceedings',
     'openaccess.thecvf.com': 'CVF Open Access',
 }
+
+
+def pages_theme_css():
+    """Use the same palette in each independently rendered Pages document."""
+    return TEMPLATE_PATH.with_name('pages-theme.css').read_text(encoding='utf-8')
+
+
+def heading_font_css():
+    """Embed the web subset and its license in self-contained Pages exports."""
+    folder = DAILY_DIR / 'vendor' / 'wenkai'
+    font = base64.b64encode((folder / 'headings.woff2').read_bytes()).decode('ascii')
+    license_text = (folder / 'OFL.txt').read_text(encoding='utf-8')
+    return (f'/* {license_text} */\n'
+            '@font-face{font-family:"LXGW WenKai";font-display:swap;'
+            f'src:url(data:font/woff2;base64,{font}) format("woff2")}}')
+
+
+def archive_reader(content, href, label):
+    """Add Pages navigation and typography only to the exported copy."""
+    css = pages_theme_css() + TEMPLATE_PATH.with_name('pages-reader.css').read_text(encoding='utf-8')
+    content = content.replace('</head>', f'<style>{css}</style>\n</head>', 1)
+    nav = (f'<nav class="archive-nav"><a href="{escape(href)}">← {escape(label)}</a>'
+           '<span lang="en">LLM Paper Filter</span></nav>')
+    return re.sub(r'(<body\b[^>]*>)', lambda m: m[1] + nav, content, count=1, flags=re.I)
 
 
 def bookmark_key(paper):

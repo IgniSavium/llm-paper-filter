@@ -1,0 +1,128 @@
+<style>
+{{PAGES_STYLE}}
+:root,:root[data-theme=dark] {
+  --surface:var(--bg);
+  --iclr:var(--amber); --icml:var(--comp); --neurips:var(--accent);
+}
+.chart [id^="line2d_"] {
+  --iclr:var(--gold-line); --icml:var(--blue-line); --neurips:var(--jade-line);
+}
+html,body {overflow:hidden}
+.shell {max-width:none;margin:0;padding:0}
+.masthead {display:none}
+.report {margin:0;padding:16px 4px;border:0;border-top:1px solid var(--text);background:none;border-radius:0;box-shadow:none}
+.segmented button {border-radius:3px}
+.segmented button[aria-pressed=true] {background:var(--accent);color:var(--bg);border-color:var(--accent)}
+.chart-wrap {margin-top:14px;overflow:visible}
+.chart {min-width:0}
+.chart-title {font:400 21px/1.45 Georgia,"LXGW WenKai","Kaiti SC",serif}
+@media(max-width:820px) {
+  .controls,.view-controls {gap:10px}
+  .chart-title {margin-top:18px;font-size:18px}
+  .segmented button {padding:7px;font-size:12px}
+  .total-section {margin-top:18px}
+  .lower-heading {margin-top:12px;gap:8px}
+}
+/* The Matplotlib legend and plot share <use> markers. Only restyle the
+   radius-3 circle definition, leaving data paths and coordinates intact. */
+path[d^="M 0 3 "][style="stroke: var(--icml)"] {d:path("M-2.65 -2.65H2.65V2.65H-2.65Z")}
+path[d^="M 0 3 "][style="stroke: var(--neurips)"] {d:path("M0 -4L3.65 2.6H-3.65Z")}
+@media(forced-colors:active),(prefers-contrast:more) {
+  .segmented button[aria-pressed=true] {outline:2px solid currentColor;outline-offset:-3px}
+  [id^="line2d_"]>path[style*="stroke: var(--icml)"] {stroke-dasharray:13 7}
+  [id^="line2d_"]>path[style*="stroke: var(--neurips)"] {stroke-dasharray:2 8;stroke-linecap:round!important}
+}
+/* Reuse exported values at a legible scale, with a halo over the lines. */
+@media(max-width:820px) {
+  .chart [id^="patch_"] path[style*="opacity: 0.35"] {display:none}
+  .chart .point-value {
+    font-size:clamp(17px,calc(32px - 2vw),24px)!important;
+    paint-order:stroke;stroke:var(--bg);stroke-width:5px;stroke-linejoin:round;
+    text-anchor:middle;transform:translate(var(--dx),var(--dy));
+  }
+  .chart .point-value.ratio {
+    font-size:16px!important;font-variant-numeric:tabular-nums;
+    fill:var(--muted)!important;
+  }
+}
+@media(max-width:660px) {
+  .report {display:grid;grid-template-columns:1fr auto;align-items:center}
+  .controls,.chart-wrap,.total-section,.report>div:last-child {grid-column:1/-1}
+  .controls,.view-controls {display:contents}
+  #directions,.submission-toggle {grid-column:1/-1}
+  #directions {justify-content:space-between}
+  #directions button {flex:auto;padding-inline:3px}
+  #views {grid-column:2;grid-row:2;margin-top:14px}
+  #direction-title {grid-column:1;grid-row:2;margin-top:14px}
+  .submission-toggle {margin-top:10px}
+  .chart-wrap {min-width:0}
+  .total-section {min-width:0}
+  .chart-wrap svg [id^="matplotlib.axis_"]>[id^="text_"] {display:none}
+  .chart-wrap [id^="xtick_"] text {font-size:24px!important;translate:0 13px}
+  .chart-wrap [id^="ytick_"] text {font-size:21px!important;translate:0 3px}
+  .chart-wrap [id^="legend_"] {transform-origin:80px 27px;transform:translateY(-12px) scale(2.7)}
+  .chart-wrap [id^="legend_"]:has(>g:nth-child(7)) {transform:translateY(-12px) scale(1.55)}
+  .chart-wrap [id^="axes_"]>[id^="line2d_"] path {stroke-width:4px!important}
+  .chart-wrap [id^="axes_"]>[id^="line2d_"] use {stroke-width:4.2px}
+}
+</style>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  document.querySelectorAll('.chart-wrap').forEach((wrap, index) => {
+    wrap.setAttribute('role', 'region');
+    wrap.setAttribute('aria-labelledby', index === 0 ? 'direction-title' : 'lower-title');
+  });
+
+  // Matplotlib exports single values with x/y, and multi-line acceptance
+  // labels with translate(). Match both to a marker by series and year.
+  function place(label, x, y) {
+    label.classList.add('point-value');
+    label.style.setProperty('--dx', (x - (label.x.baseVal[0]?.value ?? 0)) + 'px');
+    label.style.setProperty('--dy', (y - (label.y.baseVal[0]?.value ?? 0)) + 'px');
+  }
+  for (const axes of document.querySelectorAll('.chart [id^="axes_"]')) {
+    const points = [...axes.querySelectorAll(':scope > [id^="line2d_"] use')];
+    const years = new Map();
+    for (const group of axes.querySelectorAll(':scope > [id^="text_"]')) {
+      const [label, ratio] = group.querySelectorAll('text');
+      if (!label) continue;
+      const x = label.x.baseVal[0]?.value ?? label.transform.baseVal[0]?.matrix.e;
+      const distance = p => Math.abs(p.x.baseVal.value - x);
+      const point = points.filter(p => p.style.fill === label.style.fill)
+                          .sort((a,b) => distance(a) - distance(b))[0];
+      if (!point || distance(point) > 75) continue;
+      const year = point.x.baseVal.value;
+      if (!years.has(year)) years.set(year, []);
+      years.get(year).push({label, ratio, y:point.y.baseVal.value});
+    }
+
+    // Stack each year's labels in vertical series order. Start on the side
+    // with less space and reserve a second line for accepted/submitted counts.
+    for (const [year, values] of years) {
+      const x = Math.min(757, Math.max(146, year));
+      const direction = Math.min(...values.map(v => v.y)) < 150 ? 1 : -1;
+      values.sort((a,b) => direction * (a.y - b.y));
+      let edge = direction > 0 ? 48 : 287;
+      for (const {label,ratio,y} of values) {
+        const gap = ratio ? 49 : 29;
+        let best = edge, cost = Infinity;
+        for (let pos = edge; pos >= 48 && pos <= 287; pos += direction) {
+          const center = pos + (ratio ? 10 * direction : 0);
+          if (values.some(v => Math.abs(center - v.y) < gap/2 + 6)) continue;
+          if (Math.abs(center-y) < cost) {
+            best = pos;
+            cost = Math.abs(center-y);
+          }
+        }
+        const baseline = best + 8 - (ratio && direction < 0 ? 20 : 0);
+        place(label, x, baseline);
+        if (ratio) {
+          ratio.classList.add('ratio');
+          place(ratio, x, baseline + 20);
+        }
+        edge = best + direction * gap;
+      }
+    }
+  }
+});
+</script>
