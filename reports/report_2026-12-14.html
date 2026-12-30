@@ -82,6 +82,41 @@ try { document.documentElement.dataset.theme = localStorage.getItem('arxiv-reade
 @media(hover:hover){.paper-actions>*:hover::after{visibility:visible}}
 @media(pointer:coarse){.paper-actions>*{width:44px;height:44px}}
 .copy-status{width:100%;text-align:right}
+/* Keep the daily toolbar in place, with compact labels and named icons. */
+[data-report=daily] .long-label {display:none}
+[data-report=daily] .filter-expression:not([id]) {display:none}
+[data-report=daily] .outline-heading {margin-bottom:14px}
+[data-report=daily] .outline-tip {display:none}
+[data-report=daily] .outline-heading h2 {font-size:16px}
+@media(min-width:940px) {
+  [data-report=daily] #restore-bookmarks,[data-report=daily] #reset-filters {margin-left:-14px}
+}
+[data-report=daily] #copy-reading-command {
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  min-width:130px;min-height:36px;border-radius:6px;font-size:13px;
+  background:var(--accent);color:var(--bg);border-color:var(--accent)
+}
+[data-report=daily] #copy-reading-command:hover {filter:brightness(1.1)}
+[data-report=daily] .reader-icon {
+  display:inline-flex;justify-content:center;align-items:center;position:relative;
+  background:none;color:var(--muted);border:none;width:36px;height:36px;padding:0;border-radius:6px
+}
+[data-report=daily] .reader-icon:is(:hover,:focus-visible) {color:var(--accent);background:var(--soft)}
+.reader-icon svg,#copy-reading-command svg {width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.command-confirmation {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+.reader-icon::after {
+  content:attr(aria-label);position:absolute;bottom:calc(100% + 6px);right:0;
+  padding:5px 9px;border-radius:5px;background:var(--text);color:var(--surface);
+  font:12px/1.5 system-ui,sans-serif;white-space:nowrap;visibility:hidden;pointer-events:none;z-index:2
+}
+.reader-icon:focus-visible::after {visibility:visible}
+@media(hover:hover){.reader-icon:hover::after {visibility:visible}}
+@media(max-width:760px){
+  [data-report=daily] .reader-icon {width:42px;height:42px}
+  #backup-bookmarks::after,#restore-bookmarks::after {left:0;right:auto}
+  [data-report=daily] .outline-actions {gap:5px}
+  [data-report=daily] .outline-heading {gap:6px}
+}
 </style>
 <style>/* Shared by the archive, embedded charts and Pages readers.
    Keep labels darker than the softer plot inks on light paper. */
@@ -278,46 +313,46 @@ input {accent-color:var(--accent)}
 }
 </style>
 </head>
-<body><nav class="archive-nav"><a href="../index.html">← 日报归档</a><span lang="en">LLM Paper Filter</span></nav>
+<body data-report="daily"><nav class="archive-nav"><a href="../index.html">← 日报归档</a><span lang="en">LLM Paper Filter</span></nav>
 <main class="shell">
-<header class="masthead"><div><div class="eyebrow">RESEARCH READING LIST</div><h1>Daily ArXiv</h1><p class="subtitle"><span class="date">2026-12-14</span> · 研究兴趣推荐</p></div><button id="theme-toggle" class="theme-button" type="button" aria-label="切换明暗主题">切换主题</button></header>
+<header class="masthead"><div><div class="eyebrow">RESEARCH READING LIST</div><h1>Daily ArXiv</h1><p class="subtitle"><span class="date">2026-12-14</span><span class="long-label"> · 研究兴趣推荐</span></p></div><button id="theme-toggle" class="theme-button" type="button" aria-label="切换明暗主题">切换主题</button></header>
 
 
 <nav class="controls" aria-label="阅读与筛选设置">
 <details class="category-controls" id="category-controls" open><summary>筛选条件 <span id="category-summary">((MechInterp=5 OR CompGen=5) AND (优先级=① OR 优先级=②)) OR (MechInterp=5 AND CompGen=5)</span></summary>
 <fieldset class="basic-filters" id="basic-filters">
-<div class="filter-row"><label for="category-logic">方向组合</label><select id="category-logic"><option value="or" selected>OR · 任一满足</option><option value="and">AND · 全部满足</option></select></div>
+<div class="filter-row"><label for="category-logic"><span class="long-label">方向</span>组合</label><select id="category-logic"><option value="or" selected>OR · 任一</option><option value="and">AND · 全部</option></select></div>
 <div class="direction-filters"><div class="direction-row"><label class="direction-name" for="MechInterp-mode">MechInterp</label><select id="MechInterp-mode" data-direction-mode="MechInterp" aria-label="MechInterp 匹配方式"><option value="ignore">不限</option><option value="include" selected>匹配</option><option value="exclude">NOT · 排除</option></select><select id="MechInterp-score" data-direction-score="MechInterp" aria-label="MechInterp 分数"><option value="4">4 分</option><option value="5" selected>5 分</option><option value="4,5">4 和 5 分</option></select></div><div class="direction-row"><label class="direction-name" for="CompGen-mode">CompGen</label><select id="CompGen-mode" data-direction-mode="CompGen" aria-label="CompGen 匹配方式"><option value="ignore">不限</option><option value="include" selected>匹配</option><option value="exclude">NOT · 排除</option></select><select id="CompGen-score" data-direction-score="CompGen" aria-label="CompGen 分数"><option value="4">4 分</option><option value="5" selected>5 分</option><option value="4,5">4 和 5 分</option></select></div><div class="direction-row reading-filters"><span class="direction-name">阅读优先级</span><div class="priority-options"><label class="filter-chip reading-chip" title="① · 一作积累深厚：至少3篇主要作者顶会／顶刊正式成果"><input type="checkbox" aria-label="①" data-reading-priority="①" checked><span aria-hidden="true"><span class="priority-level" data-priority-level="1">1</span></span></label><label class="filter-chip reading-chip" title="② · 一作已达标：1–2篇主要作者顶会／顶刊正式成果"><input type="checkbox" aria-label="②" data-reading-priority="②" checked><span aria-hidden="true"><span class="priority-level" data-priority-level="2">2</span></span></label><label class="filter-chip reading-chip" title="③ · 一作未达标；其他作者有影响力"><input type="checkbox" aria-label="③" data-reading-priority="③"><span aria-hidden="true"><span class="priority-level" data-priority-level="3">3</span></span></label><label class="filter-chip reading-chip" title="④ · 一作未达标；未确认其他作者有影响力；学校机构有影响力"><input type="checkbox" aria-label="④" data-reading-priority="④"><span aria-hidden="true"><span class="priority-level" data-priority-level="4">4</span></span></label><label class="filter-chip reading-chip" title="⑤ · 一作未达标；其他作者和学校机构均未确认达标"><input type="checkbox" aria-label="⑤" data-reading-priority="⑤"><span aria-hidden="true"><span class="priority-level" data-priority-level="5">5</span></span></label></div></div></div>
 <p class="filter-expression">每个方向独立选择分数；NOT 排除该方向达到所选分数的论文。</p>
 </fieldset>
-<div class="advanced-row"><label><input type="checkbox" id="advanced-filter"> 自定义表达式</label><div class="advanced-expression" id="expression-panel" hidden><input id="category-expression" aria-label="方向逻辑表达式" maxlength="512" value="((MechInterp=5 OR CompGen=5) AND (优先级=① OR 优先级=②)) OR (MechInterp=5 AND CompGen=5)" placeholder="(MechInterp=5 OR CompGen=5) AND 优先级=①"><span id="expression-error" class="expression-error" role="alert" hidden></span></div></div>
+<div class="advanced-row"><label><input type="checkbox" id="advanced-filter"> 自定义<span class="long-label">表达式</span></label><div class="advanced-expression" id="expression-panel" hidden><input id="category-expression" aria-label="方向逻辑表达式" maxlength="512" value="((MechInterp=5 OR CompGen=5) AND (优先级=① OR 优先级=②)) OR (MechInterp=5 AND CompGen=5)" placeholder="(MechInterp=5 OR CompGen=5) AND 优先级=①"><span id="expression-error" class="expression-error" role="alert" hidden></span></div></div>
 <p class="filter-expression" id="filter-expression">((MechInterp=5 OR CompGen=5) AND (优先级=① OR 优先级=②)) OR (MechInterp=5 AND CompGen=5)</p>
 </details>
-<div class="control"><span class="control-label">所有摘要</span><div class="segmented" role="group" aria-label="所有论文的摘要语言"><button type="button" data-mode="both" aria-pressed="true">中英对照</button><button type="button" data-mode="en" aria-pressed="false">仅英文</button><button type="button" data-mode="zh" aria-pressed="false">仅中文</button></div></div>
+<div class="control"><span class="control-label"><span class="long-label">所有</span>摘要</span><div class="segmented" role="group" aria-label="所有论文的摘要语言"><button type="button" data-mode="both" aria-pressed="true">中英<span class="long-label">对照</span></button><button type="button" data-mode="en" aria-pressed="false"><span class="long-label">仅</span>英文</button><button type="button" data-mode="zh" aria-pressed="false"><span class="long-label">仅</span>中文</button></div></div>
 <label class="marked-control"><input type="checkbox" id="marked-only">仅看已收藏 <span id="marked-count">0</span></label><button id="backup-bookmarks" type="button">备份收藏</button><button id="restore-bookmarks" type="button">恢复收藏</button><input id="bookmark-file" type="file" accept="application/json,.json" hidden><span id="bookmark-status" class="bookmark-status" hidden role="status"></span>
 <button id="expand-all" class="expand-button" type="button" aria-expanded="false" aria-controls="papers">展开全部摘要</button><button id="reset-filters" class="reset-button" type="button">默认筛选</button>
 </nav>
 <section class="stats" aria-label="当前筛选结果统计" aria-live="polite">
 <div class="stat-group stat-total">
-  <div class="stat-heading"><svg class="stat-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="3" width="13" height="17" rx="2"/><path d="M3 7v12a3 3 0 0 0 3 3m4-14h5m-5 4h5m-5 4h3"/></svg><span>筛选结果</span></div>
+  <div class="stat-heading"><svg class="stat-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="3" width="13" height="17" rx="2"/><path d="M3 7v12a3 3 0 0 0 3 3m4-14h5m-5 4h5m-5 4h3"/></svg><span><span class="long-label">筛选</span>结果</span></div>
   <div class="stat-total-value"><strong id="visible-count">9</strong><span>篇</span><small>/ 9</small></div>
 </div>
 <div class="stat-group stat-directions">
-  <div class="stat-heading"><span>研究方向</span><span class="stat-scope">5 分</span></div>
+  <div class="stat-heading"><span><span class="long-label">研究</span>方向</span><span class="stat-scope">5 分</span></div>
   <div class="stat-pair">
     <div class="stat"><span class="stat-label"><i class="direction-marker direction-mech" aria-hidden="true">M</i>MechInterp</span><strong id="mechinterp-five-count">—</strong></div>
     <div class="stat"><span class="stat-label"><i class="direction-marker direction-comp" aria-hidden="true">C</i>CompGen</span><strong id="compgen-five-count">—</strong></div>
   </div>
 </div>
 <div class="stat-group stat-status">
-  <div class="stat-heading"><span>论文状态</span></div>
+  <div class="stat-heading"><span><span class="long-label">论文</span>状态</span></div>
   <div class="stat-pair">
     <div class="stat"><span class="stat-label stat-new"><svg class="stat-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8m-4-4h8"/></svg>新论文</span><strong id="new-count">—</strong></div>
-    <div class="stat"><span class="stat-label stat-update"><svg class="stat-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 8a8 8 0 1 0 0 8M20 3v5h-5"/></svg>版本更新</span><strong id="update-count">—</strong></div>
+    <div class="stat"><span class="stat-label stat-update"><svg class="stat-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 8a8 8 0 1 0 0 8M20 3v5h-5"/></svg><span class="long-label">版本</span>更新</span><strong id="update-count">—</strong></div>
   </div>
 </div>
 <div class="stat-group stat-priorities">
-  <div class="stat-heading"><span>阅读优先级</span></div>
+  <div class="stat-heading"><span><span class="long-label">阅读</span>优先级</span></div>
   <div class="stat-triple">
     <div class="stat stat-tier"><span class="priority-level" aria-label="优先级①">1</span><strong id="priority-one-count">—</strong></div>
     <div class="stat stat-tier"><span class="priority-level" aria-label="优先级②">2</span><strong id="priority-two-count">—</strong></div>
@@ -325,7 +360,7 @@ input {accent-color:var(--accent)}
   </div>
 </div>
 </section>
-<section id="bookmarked-outline" class="bookmarked-outline" hidden aria-label="已收藏论文的阅读顺序"><div class="outline-heading"><h2>已收藏阅读目录</h2><div class="outline-actions"><span id="outline-count"></span><button id="export-bookmarks" type="button" title="按阅读目录顺序复制本日报全部已收藏论文，包含被当前筛选隐藏的论文">导出目录</button></div></div><p>勾选表示已读；点击标题打开论文原文，用右侧文档按钮查看报告内的论文信息。拖动条目，或用 ↑ ↓ 调整顺序。</p><p id="bookmark-copy-status" role="status" hidden></p><textarea id="bookmark-markdown" class="copy-fallback" aria-label="已收藏论文的 Markdown 列表，可手动复制" readonly hidden></textarea><ol id="bookmark-list"></ol></section>
+<section id="bookmarked-outline" class="bookmarked-outline" hidden aria-label="已收藏论文的阅读顺序"><div class="outline-heading"><h2><span class="long-label">已收藏</span>阅读目录</h2><div class="outline-actions"><span id="outline-count"></span><button id="export-bookmarks" type="button" title="按阅读目录顺序复制本日报全部已收藏论文，包含被当前筛选隐藏的论文">导出目录</button><button type="button" id="copy-reading-command" data-day="2026-12-14" title="按目录顺序复制本日报收藏的论文版本，粘贴到服务器仓库根目录的终端生成讲解和作者介绍">复制生成命令</button></div></div><p class="outline-tip">勾选表示已读；点击标题打开论文原文，用右侧文档按钮查看报告内的论文信息。拖动条目，或用 ↑ ↓ 调整顺序。</p><p id="bookmark-copy-status" role="status" hidden></p><textarea id="bookmark-markdown" class="copy-fallback" aria-label="收藏目录或生成命令，可手动复制" readonly hidden></textarea><ol id="bookmark-list"></ol></section>
 <p id="backup-status" role="status" hidden></p><nav id="pagination" class="controls" aria-label="论文分页" hidden><button id="previous-page" type="button">上一页</button><span id="page-position" aria-live="polite"></span><button id="next-page" type="button">下一页</button><label>每页 <select id="page-size"><option>25</option><option selected>50</option><option>100</option></select> 篇</label></nav><p id="load-status" role="status" hidden></p><button id="retry-page" type="button" hidden>重新加载本页</button><noscript>请启用 JavaScript 使用筛选、收藏和分页功能。</noscript>
 <div id="papers"><article id="paper-c1476328f82c5ccc" class="paper-card" data-reading-priority="①" data-paper-metadata="{&quot;title&quot;: &quot;Where Identity Lives: Localized, Retain-Free Identity Unlearning in Multimodal Large Language Models&quot;, &quot;authors&quot;: [&quot;Kangwook Ko, Jaehyuk Jang, Wonjun Lee, Hee-Seon Kim, Changick Kim&quot;], &quot;published&quot;: &quot;2026-08-31T11:51:05+00:00&quot;, &quot;updated&quot;: &quot;2026-12-11T15:26:54+00:00&quot;, &quot;categories&quot;: [&quot;cs.CL&quot;, &quot;cs.CV&quot;], &quot;url&quot;: &quot;https://arxiv.org/abs/2608.30649v2&quot;, &quot;comment&quot;: &quot;Accepted to Findings of the Association for Computational Linguistics: EMNLP 2026&quot;, &quot;journal_ref&quot;: null, &quot;author_analysis&quot;: {&quot;analysis_version&quot;: 2, &quot;first_authors&quot;: [&quot;Kangwook Ko&quot;, &quot;Jaehyuk Jang&quot;, &quot;Wonjun Lee&quot;], &quot;assessed_first_author&quot;: &quot;Wonjun Lee&quot;, &quot;first_author_level&quot;: &quot;积累深厚&quot;, &quot;first_author_reason&quot;: &quot;Wonjun Lee 与论文另两位共同一作在正式发表的 AAAI 2025 SAFIRE、ACL Findings 2026 提示调优论文及 EMNLP Findings 2026 AIM 中均有明确共同一作标注；计3篇。Findings 为旗舰会议论文集的独立评审轨道。&quot;, &quot;qualifying_papers&quot;: [{&quot;title&quot;: &quot;SAFIRE: Segment Any Forged Image Region&quot;, &quot;venue&quot;: &quot;Proceedings of the AAAI Conference on Artificial Intelligence&quot;, &quot;year&quot;: 2025, &quot;url&quot;: &quot;https://pure.kaist.ac.kr/en/publications/safire-segment-any-forged-image-region/&quot;, &quot;major_author_evidence&quot;: &quot;KAIST出版记录列为AAAI 2025正式论文；实验室记录明确Lee与首位作者共同一作。图像伪造定位属于计算机视觉相关方向，AAAI为AI旗舰会议。&quot;, &quot;sources&quot;: [{&quot;title&quot;: &quot;SAFIRE: Segment Any Forged Image Region — KAIST出版记录&quot;, &quot;url&quot;: &quot;https://pure.kaist.ac.kr/en/publications/safire-segment-any-forged-image-region/&quot;}, {&quot;title&quot;: &quot;SAFIRE — KAIST实验室记录及共同一作说明&quot;, &quot;url&quot;: &quot;https://cilabs.kaist.ac.kr/news/2025-aaai&quot;}]}, {&quot;title&quot;: &quot;Generalizable Prompt Tuning for Audio-Language Models via Semantic Expansion&quot;, &quot;venue&quot;: &quot;Findings of the Association for Computational Linguistics: ACL&quot;, &quot;year&quot;: 2026, &quot;url&quot;: &quot;https://aclanthology.org/2026.findings-acl.1583/&quot;, &quot;major_author_evidence&quot;: &quot;ACL Anthology确认正式收录于ACL 2026 Findings；KAIST实验室记录明确Lee为三位共同一作之一。音频语言模型提示调优与多模态学习直接相关；Findings为ACL旗舰会议的独立评审轨道。&quot;, &quot;sources&quot;: [{&quot;title&quot;: &quot;ACL Anthology正式出版记录&quot;, &quot;url&quot;: &quot;https://aclanthology.org/2026.findings-acl.1583/&quot;}, {&quot;title&quot;: &quot;KAIST实验室出版记录及共同一作说明&quot;, &quot;url&quot;: &quot;https://cilabs.kaist.ac.kr/research/publications&quot;}]}, {&quot;title&quot;: &quot;AIM: Anchor Identity Features, Then Match for Multimodal Large Language Model Unlearning&quot;, &quot;venue&quot;: &quot;Findings of the Association for Computational Linguistics: EMNLP&quot;, &quot;year&quot;: 2026, &quot;url&quot;: &quot;https://aclanthology.org/2026.findings-emnlp.1439/&quot;, &quot;major_author_evidence&quot;: &quot;ACL Anthology确认正式收录于EMNLP 2026 Findings；KAIST实验室记录明确Lee为三位共同一作之一。多模态模型身份遗忘与本篇核心方向直接相关；Findings为EMNLP旗舰会议的独立评审轨道。&quot;, &quot;sources&quot;: [{&quot;title&quot;: &quot;ACL Anthology正式出版记录&quot;, &quot;url&quot;: &quot;https://aclanthology.org/2026.findings-emnlp.1439/&quot;}, {&quot;title&quot;: &quot;KAIST实验室出版记录及共同一作说明&quot;, &quot;url&quot;: &quot;https://cilabs.kaist.ac.kr/research/publications&quot;}]}], &quot;first_author_sources&quot;: [{&quot;title&quot;: &quot;论文 arXiv 页面：作者与录用信息&quot;, &quot;url&quot;: &quot;https://arxiv.org/abs/2608.30649v2&quot;}, {&quot;title&quot;: &quot;论文全文：三位共同一作标记及KAIST署名&quot;, &quot;url&quot;: &quot;https://arxiv.org/html/2608.30649v2&quot;}, {&quot;title&quot;: &quot;Wonjun Lee个人主页：研究经历及共同一作论文列表&quot;, &quot;url&quot;: &quot;https://wonjun-lee1009.github.io/&quot;}], &quot;other_authors_influential&quot;: &quot;是&quot;, &quot;other_authors_reason&quot;: &quot;共同作者Changick Kim在计算机视觉与AI领域有持续代表成果；KAIST资料列其TPAMI论文及CVPR、ICLR成果，并记录其引用6,658次、h指数38（查询日期：2026-12-15）。&quot;, &quot;other_authors_sources&quot;: [{&quot;title&quot;: &quot;KAIST研究者主页：Changick Kim研究成果与引用数据&quot;, &quot;url&quot;: &quot;https://pure.kaist.ac.kr/en/persons/changick-kim/&quot;}, {&quot;title&quot;: &quot;KAIST电气工程系主页：研究领域及代表论文&quot;, &quot;url&quot;: &quot;https://ee.kaist.ac.kr/en/professor/12157/&quot;}], &quot;institution_influential&quot;: &quot;是&quot;, &quot;institution_reason&quot;: &quot;论文署名机构为KAIST。其计算机视觉实验室持续发表CVPR、ECCV及TPAMI等相关领域成果；QS世界大学排名2027列第65位（2026年版未列入榜单）。&quot;, &quot;institution_sources&quot;: [{&quot;title&quot;: &quot;论文全文：KAIST署名&quot;, &quot;url&quot;: &quot;https://arxiv.org/html/2608.30649v2&quot;}, {&quot;title&quot;: &quot;KAIST计算机视觉实验室出版记录&quot;, &quot;url&quot;: &quot;https://cilabs.kaist.ac.kr/research/publications&quot;}, {&quot;title&quot;: &quot;QS官方KAIST排名资料：2027年第65位&quot;, &quot;url&quot;: &quot;https://www.topuniversities.com/universities/kaist-korea-advanced-institute-science-technology&quot;}, {&quot;title&quot;: &quot;QS官方2026世界大学排名发布说明：KAIST未列入该版&quot;, &quot;url&quot;: &quot;https://www.topuniversities.com/rankings-release-summaries/world-university-rankings-2026-release-summary&quot;}], &quot;search_status&quot;: &quot;completed&quot;, &quot;sources&quot;: [{&quot;title&quot;: &quot;论文 arXiv 页面：作者与录用信息&quot;, &quot;url&quot;: &quot;https://arxiv.org/abs/2608.30649v2&quot;}, {&quot;title&quot;: &quot;论文全文：三位共同一作标记及KAIST署名&quot;, &quot;url&quot;: &quot;https://arxiv.org/html/2608.30649v2&quot;}, {&quot;title&quot;: &quot;Wonjun Lee个人主页：研究经历及共同一作论文列表&quot;, &quot;url&quot;: &quot;https://wonjun-lee1009.github.io/&quot;}, {&quot;title&quot;: &quot;KAIST研究者主页：Changick Kim研究成果与引用数据&quot;, &quot;url&quot;: &quot;https://pure.kaist.ac.kr/en/persons/changick-kim/&quot;}, {&quot;title&quot;: &quot;KAIST电气工程系主页：研究领域及代表论文&quot;, &quot;url&quot;: &quot;https://ee.kaist.ac.kr/en/professor/12157/&quot;}, {&quot;title&quot;: &quot;KAIST计算机视觉实验室出版记录&quot;, &quot;url&quot;: &quot;https://cilabs.kaist.ac.kr/research/publications&quot;}, {&quot;title&quot;: &quot;QS官方KAIST排名资料：2027年第65位&quot;, &quot;url&quot;: &quot;https://www.topuniversities.com/universities/kaist-korea-advanced-institute-science-technology&quot;}, {&quot;title&quot;: &quot;QS官方2026世界大学排名发布说明：KAIST未列入该版&quot;, &quot;url&quot;: &quot;https://www.topuniversities.com/rankings-release-summaries/world-university-rankings-2026-release-summary&quot;}, {&quot;title&quot;: &quot;SAFIRE: Segment Any Forged Image Region — KAIST出版记录&quot;, &quot;url&quot;: &quot;https://pure.kaist.ac.kr/en/publications/safire-segment-any-forged-image-region/&quot;}, {&quot;title&quot;: &quot;SAFIRE — KAIST实验室记录及共同一作说明&quot;, &quot;url&quot;: &quot;https://cilabs.kaist.ac.kr/news/2025-aaai&quot;}, {&quot;title&quot;: &quot;ACL Anthology正式出版记录&quot;, &quot;url&quot;: &quot;https://aclanthology.org/2026.findings-acl.1583/&quot;}, {&quot;title&quot;: &quot;ACL Anthology正式出版记录&quot;, &quot;url&quot;: &quot;https://aclanthology.org/2026.findings-emnlp.1439/&quot;}], &quot;priority&quot;: &quot;①&quot;, &quot;contract&quot;: &quot;fd00534dc7776153ce62ac61ab53ac0b9a432331914be55fcf53aa6aa27173e5&quot;, &quot;paper_url&quot;: &quot;https://arxiv.org/abs/2608.30649v2&quot;, &quot;checked_at&quot;: &quot;2026-12-15T18:32:53.042635+00:00&quot;, &quot;model&quot;: &quot;gpt-6-luna&quot;}}" data-title="Where Identity Lives: Localized, Retain-Free Identity Unlearning in Multimodal Large Language Models" data-bookmark-key="arxiv:2608.30649" data-categories="[&quot;MechInterp&quot;]" data-score="5" data-category-scores="{&quot;MechInterp&quot;: 5, &quot;CompGen&quot;: 1}" data-new="false">
   <div class="card-top"><div class="tags"><span class="result-position" aria-label="当前筛选中的位置">1/9</span><span class="tag" data-tag="MechInterp">MechInterp 5/5</span><span class="tag tag-low" data-tag="CompGen">CompGen 1/5</span><span class="reading-icon reading-tag reading-0" title="① · 一作积累深厚：至少3篇主要作者顶会／顶刊正式成果" role="img" aria-label="阅读建议：① · 一作积累深厚：至少3篇主要作者顶会／顶刊正式成果"><span class="priority-level" data-priority-level="1">1</span></span><span class="status">v2 Update</span></div><div class="card-actions"><button class="outline-return" type="button" aria-label="返回已收藏阅读目录" title="返回已收藏阅读目录" aria-controls="bookmarked-outline" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 10-4-4 4-4M3 6h12M10 13h11M10 19h11M4 13h.01M4 19h.01"/></svg></button><button class="bookmark-button" type="button" aria-pressed="false" aria-label="收藏这篇论文" title="收藏这篇论文"><span class="bookmark-icon" aria-hidden="true">☆</span></button><span class="score score-5">5<small>/5</small></span></div></div>
@@ -613,6 +648,27 @@ input {accent-color:var(--accent)}
 <script>(() => {
  'use strict';
  const byId = id => document.getElementById(id);
+ const daily = document.body.dataset.report === 'daily';
+ // Only static SVG paths go into the toolbar. Keep the full action name for
+ // keyboard focus, screen readers and pointer tooltips.
+ function iconButton(button,label,path,caption='') {
+  button.classList.toggle('reader-icon',!caption);
+  button.setAttribute('aria-label',label);
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  svg.setAttribute('viewBox','0 0 24 24');
+  svg.setAttribute('aria-hidden','true');
+  const line=document.createElementNS(svg.namespaceURI,'path');
+  line.setAttribute('d',path);svg.append(line);
+  button.replaceChildren(svg,caption);
+ }
+ if (daily) {
+  iconButton(byId('backup-bookmarks'),'备份收藏','M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5');
+  iconButton(byId('restore-bookmarks'),'恢复收藏','M12 15V3m-5 5 5-5 5 5M4 15v5h16v-5');
+  iconButton(byId('reset-filters'),byId('reset-filters').textContent,'M4 10a8 8 0 1 1 1 7M4 4v6h6');
+  iconButton(byId('export-bookmarks'),'复制 Markdown 目录','M9 5V3h6v4H9V5H5v16h14V5h-4M9 12h6m-6 4h6');
+  byId('export-bookmarks').removeAttribute('title');
+  for (const select of document.querySelectorAll('[data-direction-mode]')) select.title='NOT 排除达到所选分数的论文';
+ }
  const data = JSON.parse(byId('reader-data').textContent);
  const paged = data !== null;
  const container = byId('papers');
@@ -816,12 +872,14 @@ input {accent-color:var(--accent)}
  function updateExpanded() {
   const abstracts=currentCards.map(card=>card.querySelector('.abstract'));
   const allOpen=abstracts.length>0 && abstracts.every(abstract=>abstract.open);
-  byId('expand-all').textContent=allOpen ? '收起本页摘要' : (paged ? '展开本页摘要' : '展开全部摘要');
+  const label=allOpen ? '收起本页摘要' : (paged ? '展开本页摘要' : '展开全部摘要');
+  if (daily) iconButton(byId('expand-all'),label,allOpen ? 'M6 3l6 6 6-6M6 21l6-6 6 6' : 'M6 9l6-6 6 6M6 15l6 6 6-6');
+  else byId('expand-all').textContent=label;
   byId('expand-all').setAttribute('aria-expanded',String(allOpen)); byId('expand-all').disabled=!abstracts.length;
  }
  function updateBookmarkControls() {
   byId('marked-count').textContent=items.filter(item=>bookmarks.has(item.key)).length;
-  byId('backup-bookmarks').title=`备份所有报告的 ${bookmarks.size} 篇收藏及顺序`;
+  if (!daily) byId('backup-bookmarks').title=`备份所有报告的 ${bookmarks.size} 篇收藏及顺序`;
   for (const card of currentCards) {
    const marked=bookmarks.has(card.dataset.bookmarkKey), button=card.querySelector('.bookmark-button');
    button.setAttribute('aria-pressed',String(marked)); button.setAttribute('aria-label',marked?'取消收藏这篇论文':'收藏这篇论文');
@@ -866,9 +924,12 @@ input {accent-color:var(--accent)}
   let predicate, error='';
   try { predicate=compileExpression(expression); } catch (e) { error=e.message; predicate=()=>false; }
   byId('expression-error').textContent=error; byId('expression-error').hidden=!error;
-  const description=markedOnly ? '本报告的全部已收藏论文（忽略方向筛选）' : expression || '全部候选论文';
+  const description=markedOnly ? (daily ? '收藏模式 · 筛选暂停' : '本报告的全部已收藏论文（忽略方向筛选）') : expression || '全部候选论文';
   byId('filter-expression').textContent=description; byId('filter-expression').hidden=!advanced;
-  expressionSummary(byId('category-summary'),description);
+  const summary=byId('category-summary');
+  const compact=daily && usePreset && !advanced && !markedOnly && byId('basic-filters').querySelector('.reading-filters');
+  summary.title=compact ? expression : '';
+  expressionSummary(summary,compact ? '5 分（优先级=① / 优先级=②）或双 5 分' : description);
   shownItems=items.filter(item=>markedOnly ? bookmarks.has(item.key) : (item.scores || !expression) && predicate({...item.scores, '阅读建议':item.priority || '未分析'}));
   if (markedOnly) { ensureBookmarkOrder(); const ranks=new Map(bookmarkOrder.map((key,i)=>[key,i])); shownItems.sort((a,b)=>ranks.get(a.key)-ranks.get(b.key)); }
   const visible=shownItems.length;
@@ -958,7 +1019,14 @@ input {accent-color:var(--accent)}
  byId('page-size').addEventListener('change',()=>{pageSize=Number(byId('page-size').value);filter();});
  byId('retry-page').addEventListener('click',()=>filter(false));
  const theme=byId('theme-toggle');
- function updateTheme(){const dark=document.documentElement.dataset.theme==='dark';theme.textContent=dark?'☀ 浅色模式':'☾ 深色模式';theme.setAttribute('aria-pressed',String(dark));}
+ function updateTheme(){
+  const dark=document.documentElement.dataset.theme==='dark';
+  if (daily) iconButton(theme,dark?'切换到浅色模式':'切换到深色模式',dark
+    ? 'M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1'
+    : 'M20.5 14a9 9 0 0 1-11-11 9.2 9.2 0 1 0 11 11Z');
+  else theme.textContent=dark?'☀ 浅色模式':'☾ 深色模式';
+  theme.setAttribute('aria-pressed',String(dark));
+ }
  updateTheme();theme.addEventListener('click',()=>{document.documentElement.dataset.theme=document.documentElement.dataset.theme==='dark'?'light':'dark';try{localStorage.setItem('arxiv-reader-theme',document.documentElement.dataset.theme);}catch(_){}updateTheme();});
  byId('category-controls').open=innerWidth>760;
  function clearMatches(abstract){for(const sentence of abstract.querySelectorAll('.matched'))sentence.classList.remove('matched');}
@@ -972,10 +1040,13 @@ input {accent-color:var(--accent)}
  function moveBookmark(key,target,after=false){if(key===target)return;ensureBookmarkOrder();bookmarkOrder=bookmarkOrder.filter(value=>value!==key);const index=bookmarkOrder.indexOf(target);bookmarkOrder.splice(index+(after?1:0),0,key);saveBookmarks();return filter(false);}
  function renderOutline(shown){
   draggedKey=null;byId('bookmarked-outline').hidden=!shown.length;byId('outline-count').textContent=`${shown.length} 篇`;
+  if (readingButton) commandLabel();
+  byId('bookmark-copy-status').hidden=true;
+  byId('bookmark-markdown').hidden=true;
   const list=byId('bookmark-list');list.replaceChildren();
   shown.forEach((item,index)=>{
    const row=document.createElement('li');row.className='bookmark-row';row.dataset.key=item.key;row.draggable=true;
-   const handle=document.createElement('span');handle.className='drag-handle';handle.textContent='⋮⋮';
+   const handle=document.createElement('span');handle.className='drag-handle';handle.textContent='⋮⋮';handle.title='拖动排序';
    const position=document.createElement('span');position.className='outline-index';position.textContent=index+1;
    const readToggle=document.createElement('input');readToggle.type='checkbox';readToggle.className='read-toggle';readToggle.checked=bookmarks.get(item.key)?.read === true;
    readToggle.setAttribute('aria-label',`已读：${item.title}`);readToggle.title='勾选表示已读';row.classList.toggle('is-read',readToggle.checked);
@@ -1013,8 +1084,34 @@ input {accent-color:var(--accent)}
  const clean=value=>String(value??'').replace(/\s+/g,' ').trim();
  const escapeMarkdown=value=>Array.from(clean(value),char=>'`*_{}[]<>'.includes(char)||char.charCodeAt(0)===92?String.fromCharCode(92)+char:char).join('');
  const paperEntry=item=>`- [${escapeMarkdown(item.title)}](<${item.url}>)${item.authors.length?' — '+escapeMarkdown(item.authors.join(', ')):''}`;
+ function reportBookmarks() {
+  ensureBookmarkOrder();
+  return bookmarkOrder.filter(key=>itemByKey.has(key)).map(key=>itemByKey.get(key));
+ }
+ const readingButton=byId('copy-reading-command');
+ let commandTimer;
+ function commandLabel(copied=false) {
+  clearTimeout(commandTimer);
+  const label=copied?'已复制':'复制生成命令';
+  iconButton(readingButton,label,copied?'M4 12l5 5L20 6':'M4 5l7 7-7 7m9 0h7',label);
+  if (copied) commandTimer=setTimeout(()=>commandLabel(),2500);
+ }
+ readingButton?.addEventListener('click',async()=>{
+  // Bookmarks span revisions. Only copy versioned IDs from the current report.
+  const day=readingButton.dataset.day;
+  const ids=reportBookmarks().map(item=>/^https:\/\/arxiv\.org\/abs\/([0-9]{4}\.[0-9]{4,5}v[1-9][0-9]*)$/.exec(item.url)?.[1]);
+  if (!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(day) || !ids.length || ids.some(id=>!id)) {
+   byId('bookmark-markdown').hidden=true;
+   byId('bookmark-copy-status').classList.remove('command-confirmation');
+   byId('bookmark-copy-status').hidden=false;
+   byId('bookmark-copy-status').textContent='未复制命令，请检查日报日期和收藏论文的 arXiv 版本号。';
+   return;
+  }
+  const command=`python -m daily_arxiv.local_reading submit --date ${day} --ids ${ids.join(' ')}`;
+  await copyText(command,`已复制 ${ids.length} 篇论文的命令。`,readingButton);
+ });
  byId('export-bookmarks').addEventListener('click',async()=>{
-  ensureBookmarkOrder();const selected=bookmarkOrder.filter(key=>itemByKey.has(key)).map(key=>itemByKey.get(key));
+  const selected=reportBookmarks();
   const text=selected.map(paperEntry).join('\n\n')+'\n';
   await copyText(text,`已复制本报告 ${selected.length} 篇收藏的 Markdown。`,byId('export-bookmarks'));
  });
@@ -1034,7 +1131,19 @@ input {accent-color:var(--accent)}
   const status=footer ? footer.querySelector('.copy-status') : byId('bookmark-copy-status');
   const fallback=footer ? footer.querySelector('.copy-fallback') : byId('bookmark-markdown');
   button.disabled=true;status.hidden=false;fallback.hidden=true;
-  try{await navigator.clipboard.writeText(text);status.textContent=messageText;}catch(_){fallback.value=text;fallback.hidden=false;fallback.focus();fallback.select();status.textContent='无法自动访问剪贴板，文本已选中，请按 Ctrl+C（Mac：⌘C）复制。';}finally{button.disabled=false;}
+  status.classList.remove('command-confirmation');
+  if (button===readingButton) commandLabel();
+  try {
+   await navigator.clipboard.writeText(text);
+   if (button===readingButton) {
+    commandLabel(true);
+    status.classList.add('command-confirmation');
+   }
+   status.textContent=messageText;
+  } catch (_) {
+   fallback.value=text;fallback.hidden=false;fallback.focus();fallback.select();
+   status.textContent='文本已选中，请按 Ctrl+C 或 ⌘C 复制。';
+  } finally { button.disabled=false; }
  }
  filter();
 })();
