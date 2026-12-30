@@ -151,7 +151,7 @@ class ReaderBrowserTests(unittest.TestCase):
                         'visible-count','compgen-five-count','mechinterp-five-count','new-count','update-count',
                         'priority-one-count','priority-two-count','priority-three-count')]
                 self.assertEqual(counts(),['4','3','3','2','2','2','1','0'])
-                self.assertEqual(self.page.locator('#reset-filters').inner_text(),'默认筛选')
+                self.assertEqual(self.page.locator('#reset-filters').get_attribute('aria-label'),'默认筛选')
                 if kind == 'five-tier-paged':
                     self.page.click('#next-page')
                     self.page.wait_for_selector('.paper-card[data-title="Paper 005"]')
@@ -336,6 +336,39 @@ class ReaderBrowserTests(unittest.TestCase):
         link = actions.get_by_role('link', name='在 OpenReview 阅读')
         self.assertEqual(link.get_attribute('href'), url)
         self.assertEqual(link.get_attribute('target'), '_blank')
+        self.assertEqual(self.errors, [])
+
+    def test_daily_command_uses_current_report_order_and_versions_only(self):
+        self.context.grant_permissions(['clipboard-read', 'clipboard-write'])
+        self.open('offline')
+        self.assertEqual(self.page.locator('#copy-reading-command').count(), 0)
+        self.page.locator('.bookmark-button').first.click()
+        self.open('historical')
+        self.page.select_option('#Systems-mode', 'include')
+        self.wait_cards(2)
+        for button in self.page.locator('.bookmark-button').all():
+            button.click()
+        self.page.check('#marked-only')
+        self.page.locator('button[data-direction="down"]').first.click()
+        self.assertTrue(self.page.locator('#basic-filters').is_visible())
+        self.assertTrue(self.page.locator('.stats').is_visible())
+        self.page.keyboard.press('Tab')
+        for name in ['备份收藏', '恢复收藏', '复制 Markdown 目录', '展开全部摘要', '重置筛选']:
+            button = self.page.get_by_role('button', name=name, exact=True)
+            self.assertTrue(button.locator('svg').is_visible())
+            button.focus()
+            self.assertEqual(button.evaluate("b=>getComputedStyle(b,'::after').visibility"), 'visible')
+        top = self.page.locator('#bookmark-list').evaluate('list=>list.getBoundingClientRect().top+scrollY')
+        self.page.click('#copy-reading-command')
+        self.page.get_by_role('button', name='已复制', exact=True).wait_for()
+        self.assertEqual(self.page.locator('#bookmark-list').evaluate('list=>list.getBoundingClientRect().top+scrollY'), top)
+        cmd = 'python -m daily_arxiv.local_reading submit --date 2027-01-01 --ids 2610.99999v1 2610.00001v2'
+        self.assertEqual(self.page.evaluate('navigator.clipboard.readText()'), cmd)
+        self.open('daily')
+        self.page.check('#marked-only')
+        self.page.evaluate("Object.defineProperty(navigator, 'clipboard', {value: undefined})")
+        self.page.click('#copy-reading-command')
+        self.assertEqual(self.page.locator('#bookmark-markdown').input_value(), cmd.replace('2610.99999v1 ', ''))
         self.assertEqual(self.errors, [])
 
     def test_daily_paper_actions(self):

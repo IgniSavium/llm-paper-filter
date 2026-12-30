@@ -131,12 +131,23 @@ def run_batch(runs, corpus, papers, task, *, pdf_dir=None, workers=4,
     """Validate one PDF at a time and feed both note types to a bounded worker pool."""
     root = reading_root(runs, corpus)
     pdf_dir = (pdf_dir or root / 'papers').resolve()
+    default_store = pdf_dir == (root / 'papers').resolve()
+    archive = archive_entries(root, corpus, papers) if default_store else {}
+    with closing(PDFClient(runs / 'local_reading')) as client:
+        return process_batch(root, papers, task, client, pdf_dir=pdf_dir, workers=workers,
+                             fast=fast, codex=codex, watch=watch, archive=archive,
+                             rated=default_store and corpus == TOP_RATED)
+
+
+def process_batch(root, papers, task, client, *, pdf_dir, workers=4, fast=False, codex='codex',
+                  watch=False, archive=None, rated=False, retries=0):
+    """Run the shared PDF and note workers with a source-specific download client."""
+    archive = archive or {}
+    attempts = {}
     fetch = task in ('all', 'download')
     tasks = {'all': tuple(EFFORT), 'download': ()}.get(task, (task,))
     templates = {t: (PROMPTS / f'{t}.md').read_text(encoding='utf-8') for t in tasks}
     executable = shutil.which(codex) if tasks else None
-    default_store = pdf_dir == (root / 'papers').resolve()
-    archive = archive_entries(root, corpus, papers) if default_store else {}
     root.mkdir(parents=True, exist_ok=True)
     pending = {(key, 'pdf'): 0 for key in papers}
     ready, active = {}, {}
@@ -145,7 +156,6 @@ def run_batch(runs, corpus, papers, task, *, pdf_dir=None, workers=4,
         for name in tasks + (('download',) if fetch else ()):
             lock = stack.enter_context((root / f'.{name}.lock').open('a'))
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        client = stack.enter_context(closing(PDFClient(runs / 'local_reading')))
         downloader = stack.enter_context(ThreadPoolExecutor(1))
         pool = stack.enter_context(ThreadPoolExecutor(workers))
         while pending or active:
@@ -184,14 +194,14 @@ def run_batch(runs, corpus, papers, task, *, pdf_dir=None, workers=4,
                 continue
             finished, _ = wait(active, timeout=5, return_when=FIRST_COMPLETED)
             for future in finished:
-                key, step = active.pop(future)
+                job = active.pop(future)
+                key, step = job
                 try:
                     result = future.result()
                     if step == 'pdf':
                         ready[key] = result
                         archived = {}
-                        rated_archive = (default_store and corpus == TOP_RATED
-                                         and (result.parent / 'generation.json').is_file())
+                        rated_archive = rated and (result.parent / 'generation.json').is_file()
                         if task == 'all' and (key in archive or rated_archive):
                             archived = archived_files(root, key, archive.get(key))
                         for name in tasks:
@@ -203,11 +213,14 @@ def run_batch(runs, corpus, papers, task, *, pdf_dir=None, workers=4,
                     print(key, step, result, flush=True)
                 except (ValueError, OSError, subprocess.SubprocessError, DownloadDeferred) as exc:
                     print(key, step, str(exc), flush=True)
-                    if not watch:
+                    if not watch and attempts.get(job, 0) >= retries:
                         failed = True
                         continue
+                    attempts[job] = attempts.get(job, 0) + 1
                     if isinstance(exc, DownloadDeferred):
                         after = exc.until
+                    elif not watch:
+                        after = time.time() + 30
                     else:
                         after = time.time() + (15 if isinstance(exc, FileNotFoundError) else 300)
                     pending[key, step] = after

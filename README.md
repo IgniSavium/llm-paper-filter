@@ -55,6 +55,14 @@ announcement dates. Historical queries use currently available metadata.
 Customize the [filter prompt](paper_processing/prompts.py).
 See [advanced usage](docs/usage.md) for date ranges and local vLLM models.
 
+### Read selected daily papers in VS Code
+
+Star papers in a daily report, open **仅看已收藏**, and click **复制生成命令**.
+Paste the command into the server terminal at the repository root. Open
+`daily_arxiv/runs/local_reading/index.md` in VS Code to read the PDFs,
+Chinese explanations and author profiles. See the
+[daily reading guide](docs/local-reading.md#daily-arxiv-in-vs-code) for setup and retries.
+
 ## Conference papers
 
 Fetch accepted ICML, NeurIPS and ICLR main-track papers and reuse the same

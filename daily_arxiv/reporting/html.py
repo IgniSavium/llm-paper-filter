@@ -363,6 +363,7 @@ def generate_mobile_html_report(translated_hits, target_date_str, save_dir, meta
   <footer><span class="result-position" aria-label="当前筛选中的位置">{index}/{len(papers)}</span>{official_link}{reading_actions}</footer>
 </article>''')
     template = TEMPLATE_PATH.read_text(encoding="utf-8")
+    template = template.replace('{{REPORT_KIND}}', 'conference' if conference_report else 'daily')
     direction_options = "".join(
         f'<div class="direction-row"><label class="direction-name" for="{c}-mode">{c}</label>'
         f'<select id="{c}-mode" data-direction-mode="{c}" aria-label="{c} 匹配方式">'
@@ -399,6 +400,13 @@ def generate_mobile_html_report(translated_hits, target_date_str, save_dir, meta
                 not p['eval'].get('author_analysis') for p in papers)) + '</div></div>'
         default_expression = (f'(({DEFAULT_FILTER_EXPRESSION}) AND (优先级=① OR 优先级=②))'
                               ' OR (MechInterp=5 AND CompGen=5)')
+    reading_command = ''
+    if not conference_report and not (metadata or {}).get('preview'):
+        reading_command = (
+            f'<button type="button" id="copy-reading-command" data-day="{escape(target_date_str, quote=True)}" '
+            'title="按目录顺序复制本日报收藏的论文版本，粘贴到服务器仓库根目录的终端生成讲解和作者介绍">'
+            '复制生成命令</button>')
+    template = template.replace('{{READING_COMMAND}}', reading_command)
     template = template.replace('{{RESET_LABEL}}', '默认筛选' if has_author_analysis else '重置筛选')
     template = template.replace('{{AUTHOR_FILTERS}}', author_controls)
     template = template.replace('方向与分数筛选', '筛选条件')

@@ -5,6 +5,9 @@ openreview/paper_info/
 openreview/runs/
 openreview/credentials.json
 
+# Local ICLR 2027 model comparison
+/experiments/iclr2027_model_agreement/
+
 # Local tests (kept on this machine, excluded from the public repository)
 daily_arxiv/tests/
 daily_arxiv/test_*.py

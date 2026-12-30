@@ -1,4 +1,4 @@
-# Read conference papers locally
+# Read daily arXiv and conference papers locally
 
 The [public archive](https://ignisavium.github.io/llm-paper-filter/) helps you
 choose papers from abstracts. For a closer read, you can generate Chinese
@@ -11,7 +11,46 @@ stay out of Git and GitHub Pages. Generating notes uses your signed-in Codex
 account and sends paper content to the model. Author research also uses web
 search. Use papers you have permission to process.
 
-## Choose a reading list
+## Daily arXiv in VS Code
+
+Use the server that holds the completed daily reports in
+`daily_arxiv/runs/gpt-6-luna_runs/`. The project Python environment, Poppler's
+`pdftotext` and a signed-in Codex CLI with GPT-6.3 Astra access are sufficient.
+The daily workflow uses the conference explanation and author prompts.
+
+1. Star papers on a daily report and open **仅看已收藏**. Arrange them in
+   reading order. **复制生成命令** copies one command for all the stars in
+   this report, including read papers and those hidden by score filters.
+   Browser bookmarks span revisions. The command takes exact versions from
+   this report. Copying alone leaves the server idle.
+2. Paste the command into a VS Code terminal at the server repository root
+   and press Enter. To check the selection without downloads or generation,
+   append `--list` as in this example.
+
+   ```sh
+   python -m daily_arxiv.local_reading submit --date 2026-12-25 --ids 2201.12091v9 2201.12191v7 --list
+   ```
+
+3. A normal submission starts a detached worker. Close the terminal or
+   follow progress with `tail -f daily_arxiv/runs/local_reading/reading.log`.
+   Open `daily_arxiv/runs/local_reading/index.md` in VS Code Markdown Preview.
+   The index groups selections by report date and links to available PDFs and
+   notes when each batch finishes. These files stay out of Git and Pages.
+
+Each submission checks the IDs against the local report. The worker processes
+queued batches in order, downloads one PDF at a time and runs up to four note
+tasks concurrently. Append `--workers 2` to reduce concurrency. Failed steps
+get one retry. Paste the original command again to retry remaining failures.
+Verified notes for the same revision are reused. A new revision gets its own
+files. Removing a star leaves local copies in place.
+
+After a server restart, the next submission resumes interrupted batches.
+To resume them immediately in the foreground, run
+`python -m daily_arxiv.local_reading resume`. Preserved historical Pages
+snapshots may lack the button. The same command format works with their
+report date and versioned IDs.
+
+## Choose a conference reading list
 
 Run the commands from the repository root on Linux with Python 3.11+ and the
 [project dependencies](../requirements.txt). Start with a completed

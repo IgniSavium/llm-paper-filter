@@ -142,6 +142,7 @@ def prepare_pdf(client, folder, key, paper, *, fetch, known_digest=None):
         check_pdf(partial, paper)
         if known_digest and file_digest(partial) != known_digest:
             raise ValueError(f'Fetched version differs from archive: {key}')
-        write_json(dest.with_suffix('.source.json'), {'source': f'https://openreview.net/pdf?id={key}'})
+        source = paper.get('pdf_url') or f'https://openreview.net/pdf?id={key}'
+        write_json(dest.with_suffix('.source.json'), {'source': source})
         partial.replace(dest)
     return dest

@@ -57,48 +57,83 @@ try { document.documentElement.dataset.theme = localStorage.getItem('arxiv-reade
 @media(hover:hover){.paper-actions>*:hover::after{visibility:visible}}
 @media(pointer:coarse){.paper-actions>*{width:44px;height:44px}}
 .copy-status{width:100%;text-align:right}
+/* Keep the daily toolbar in place, with compact labels and named icons. */
+[data-report=daily] .long-label {display:none}
+[data-report=daily] .filter-expression:not([id]) {display:none}
+[data-report=daily] .outline-heading {margin-bottom:14px}
+[data-report=daily] .outline-tip {display:none}
+[data-report=daily] .outline-heading h2 {font-size:16px}
+@media(min-width:940px) {
+  [data-report=daily] #restore-bookmarks,[data-report=daily] #reset-filters {margin-left:-14px}
+}
+[data-report=daily] #copy-reading-command {
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  min-width:130px;min-height:36px;border-radius:6px;font-size:13px;
+  background:var(--accent);color:var(--bg);border-color:var(--accent)
+}
+[data-report=daily] #copy-reading-command:hover {filter:brightness(1.1)}
+[data-report=daily] .reader-icon {
+  display:inline-flex;justify-content:center;align-items:center;position:relative;
+  background:none;color:var(--muted);border:none;width:36px;height:36px;padding:0;border-radius:6px
+}
+[data-report=daily] .reader-icon:is(:hover,:focus-visible) {color:var(--accent);background:var(--soft)}
+.reader-icon svg,#copy-reading-command svg {width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.command-confirmation {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+.reader-icon::after {
+  content:attr(aria-label);position:absolute;bottom:calc(100% + 6px);right:0;
+  padding:5px 9px;border-radius:5px;background:var(--text);color:var(--surface);
+  font:12px/1.5 system-ui,sans-serif;white-space:nowrap;visibility:hidden;pointer-events:none;z-index:2
+}
+.reader-icon:focus-visible::after {visibility:visible}
+@media(hover:hover){.reader-icon:hover::after {visibility:visible}}
+@media(max-width:760px){
+  [data-report=daily] .reader-icon {width:42px;height:42px}
+  #backup-bookmarks::after,#restore-bookmarks::after {left:0;right:auto}
+  [data-report=daily] .outline-actions {gap:5px}
+  [data-report=daily] .outline-heading {gap:6px}
+}
 </style>
 </head>
-<body>
+<body data-report="{{REPORT_KIND}}">
 <main class="shell">
-<header class="masthead"><div><div class="eyebrow">RESEARCH READING LIST</div><h1>Daily ArXiv</h1><p class="subtitle"><span class="date">{{DATE}}</span> · 研究兴趣推荐</p></div><button id="theme-toggle" class="theme-button" type="button" aria-label="切换明暗主题">切换主题</button></header>
+<header class="masthead"><div><div class="eyebrow">RESEARCH READING LIST</div><h1>Daily ArXiv</h1><p class="subtitle"><span class="date">{{DATE}}</span><span class="long-label"> · 研究兴趣推荐</span></p></div><button id="theme-toggle" class="theme-button" type="button" aria-label="切换明暗主题">切换主题</button></header>
 {{SOURCE_NOTE}}
 
 <nav class="controls" aria-label="阅读与筛选设置">
 <details class="category-controls" id="category-controls" open><summary>方向与分数筛选 <span id="category-summary">{{DEFAULT_EXPRESSION}}</span></summary>
 <fieldset class="basic-filters" id="basic-filters">
-<div class="filter-row"><label for="category-logic">方向组合</label><select id="category-logic"><option value="or" selected>OR · 任一满足</option><option value="and">AND · 全部满足</option></select></div>
+<div class="filter-row"><label for="category-logic"><span class="long-label">方向</span>组合</label><select id="category-logic"><option value="or" selected>OR · 任一</option><option value="and">AND · 全部</option></select></div>
 <div class="direction-filters">{{DIRECTION_OPTIONS}}{{AUTHOR_FILTERS}}</div>
 <p class="filter-expression">每个方向独立选择分数；NOT 排除该方向达到所选分数的论文。</p>
 </fieldset>
-<div class="advanced-row"><label><input type="checkbox" id="advanced-filter"> 自定义表达式</label><div class="advanced-expression" id="expression-panel" hidden><input id="category-expression" aria-label="方向逻辑表达式" maxlength="512" value="{{DEFAULT_EXPRESSION}}" placeholder="(MechInterp=5 OR CompGen=4) AND NOT Systems=5"><span id="expression-error" class="expression-error" role="alert" hidden></span></div></div>
+<div class="advanced-row"><label><input type="checkbox" id="advanced-filter"> 自定义<span class="long-label">表达式</span></label><div class="advanced-expression" id="expression-panel" hidden><input id="category-expression" aria-label="方向逻辑表达式" maxlength="512" value="{{DEFAULT_EXPRESSION}}" placeholder="(MechInterp=5 OR CompGen=4) AND NOT Systems=5"><span id="expression-error" class="expression-error" role="alert" hidden></span></div></div>
 <p class="filter-expression" id="filter-expression">{{DEFAULT_EXPRESSION}}</p>
 </details>
-<div class="control"><span class="control-label">所有摘要</span><div class="segmented" role="group" aria-label="所有论文的摘要语言"><button type="button" data-mode="both" aria-pressed="true">中英对照</button><button type="button" data-mode="en" aria-pressed="false">仅英文</button><button type="button" data-mode="zh" aria-pressed="false">仅中文</button></div></div>
+<div class="control"><span class="control-label"><span class="long-label">所有</span>摘要</span><div class="segmented" role="group" aria-label="所有论文的摘要语言"><button type="button" data-mode="both" aria-pressed="true">中英<span class="long-label">对照</span></button><button type="button" data-mode="en" aria-pressed="false"><span class="long-label">仅</span>英文</button><button type="button" data-mode="zh" aria-pressed="false"><span class="long-label">仅</span>中文</button></div></div>
 <label class="marked-control"><input type="checkbox" id="marked-only">仅看已收藏 <span id="marked-count">0</span></label><button id="backup-bookmarks" type="button">备份收藏</button><button id="restore-bookmarks" type="button">恢复收藏</button><input id="bookmark-file" type="file" accept="application/json,.json" hidden><span id="bookmark-status" class="bookmark-status" hidden role="status"></span>
 <button id="expand-all" class="expand-button" type="button" aria-expanded="false" aria-controls="papers">展开全部摘要</button><button id="reset-filters" class="reset-button" type="button">{{RESET_LABEL}}</button>
 </nav>
 <section class="stats" aria-label="当前筛选结果统计" aria-live="polite">
 <div class="stat-group stat-total">
-  <div class="stat-heading"><svg class="stat-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="3" width="13" height="17" rx="2"/><path d="M3 7v12a3 3 0 0 0 3 3m4-14h5m-5 4h5m-5 4h3"/></svg><span>筛选结果</span></div>
+  <div class="stat-heading"><svg class="stat-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="3" width="13" height="17" rx="2"/><path d="M3 7v12a3 3 0 0 0 3 3m4-14h5m-5 4h5m-5 4h3"/></svg><span><span class="long-label">筛选</span>结果</span></div>
   <div class="stat-total-value"><strong id="visible-count">{{TOTAL}}</strong><span>篇</span><small>/ {{TOTAL}}</small></div>
 </div>
 <div class="stat-group stat-directions">
-  <div class="stat-heading"><span>研究方向</span><span class="stat-scope">5 分</span></div>
+  <div class="stat-heading"><span><span class="long-label">研究</span>方向</span><span class="stat-scope">5 分</span></div>
   <div class="stat-pair">
     <div class="stat"><span class="stat-label"><i class="direction-marker direction-mech" aria-hidden="true">M</i>MechInterp</span><strong id="mechinterp-five-count">—</strong></div>
     <div class="stat"><span class="stat-label"><i class="direction-marker direction-comp" aria-hidden="true">C</i>CompGen</span><strong id="compgen-five-count">—</strong></div>
   </div>
 </div>
 <div class="stat-group stat-status">
-  <div class="stat-heading"><span>论文状态</span></div>
+  <div class="stat-heading"><span><span class="long-label">论文</span>状态</span></div>
   <div class="stat-pair">
     <div class="stat"><span class="stat-label stat-new"><svg class="stat-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8m-4-4h8"/></svg>新论文</span><strong id="new-count">—</strong></div>
-    <div class="stat"><span class="stat-label stat-update"><svg class="stat-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 8a8 8 0 1 0 0 8M20 3v5h-5"/></svg>版本更新</span><strong id="update-count">—</strong></div>
+    <div class="stat"><span class="stat-label stat-update"><svg class="stat-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 8a8 8 0 1 0 0 8M20 3v5h-5"/></svg><span class="long-label">版本</span>更新</span><strong id="update-count">—</strong></div>
   </div>
 </div>
 <div class="stat-group stat-priorities">
-  <div class="stat-heading"><span>阅读优先级</span></div>
+  <div class="stat-heading"><span><span class="long-label">阅读</span>优先级</span></div>
   <div class="stat-triple">
     <div class="stat stat-tier"><span class="priority-level" aria-label="优先级①">1</span><strong id="priority-one-count">—</strong></div>
     <div class="stat stat-tier"><span class="priority-level" aria-label="优先级②">2</span><strong id="priority-two-count">—</strong></div>
@@ -106,7 +141,7 @@ try { document.documentElement.dataset.theme = localStorage.getItem('arxiv-reade
   </div>
 </div>
 </section>
-<section id="bookmarked-outline" class="bookmarked-outline" hidden aria-label="已收藏论文的阅读顺序"><div class="outline-heading"><h2>已收藏阅读目录</h2><div class="outline-actions"><span id="outline-count"></span><button id="export-bookmarks" type="button" title="按阅读目录顺序复制本日报全部已收藏论文，包含被当前筛选隐藏的论文">导出目录</button></div></div><p>勾选表示已读；点击标题打开论文原文，用右侧文档按钮查看报告内的论文信息。拖动条目，或用 ↑ ↓ 调整顺序。</p><p id="bookmark-copy-status" role="status" hidden></p><textarea id="bookmark-markdown" class="copy-fallback" aria-label="已收藏论文的 Markdown 列表，可手动复制" readonly hidden></textarea><ol id="bookmark-list"></ol></section>
+<section id="bookmarked-outline" class="bookmarked-outline" hidden aria-label="已收藏论文的阅读顺序"><div class="outline-heading"><h2><span class="long-label">已收藏</span>阅读目录</h2><div class="outline-actions"><span id="outline-count"></span><button id="export-bookmarks" type="button" title="按阅读目录顺序复制本日报全部已收藏论文，包含被当前筛选隐藏的论文">导出目录</button>{{READING_COMMAND}}</div></div><p class="outline-tip">勾选表示已读；点击标题打开论文原文，用右侧文档按钮查看报告内的论文信息。拖动条目，或用 ↑ ↓ 调整顺序。</p><p id="bookmark-copy-status" role="status" hidden></p><textarea id="bookmark-markdown" class="copy-fallback" aria-label="收藏目录或生成命令，可手动复制" readonly hidden></textarea><ol id="bookmark-list"></ol></section>
 <p id="backup-status" role="status" hidden></p><nav id="pagination" class="controls" aria-label="论文分页" hidden><button id="previous-page" type="button">上一页</button><span id="page-position" aria-live="polite"></span><button id="next-page" type="button">下一页</button><label>每页 <select id="page-size"><option>25</option><option selected>50</option><option>100</option></select> 篇</label></nav><p id="load-status" role="status" hidden></p><button id="retry-page" type="button" hidden>重新加载本页</button><noscript>请启用 JavaScript 使用筛选、收藏和分页功能。</noscript>
 <div id="papers">{{CARDS}}</div>
 <p id="empty-state" class="empty" hidden>当前筛选条件下没有论文。请尝试其他类别或分数。</p>

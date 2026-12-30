@@ -160,6 +160,12 @@ A bare direction means a score of at least 4. Reset restores the default filter.
 The loaded HTML pool contains only admitted candidates; all scored inputs are
 stored separately, including lower scores.
 
+On daily reports, hover over a toolbar icon or focus it with Tab to see its
+label. The download and upload icons back up and restore bookmarks. The
+clipboard in the reading directory copies Markdown. **复制生成命令** copies
+a [server command for reading the selected versions](local-reading.md#daily-arxiv-in-vs-code).
+The check mark confirms that the command was copied.
+
 Bookmarks, their reading order and read status are saved locally in the browser. **备份收藏**
 downloads a versioned JSON file covering all reports' saved bookmarks and their
 order and read status, including records outside the current report/filter/page. Keep this file
