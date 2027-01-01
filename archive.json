@@ -1,5 +1,22 @@
 [
   {
+    "date": "2026-12-31",
+    "url": "reports/report_2026-12-31.html",
+    "papers": 22,
+    "score_5_counts": {
+      "MechInterp": 19,
+      "CompGen": 3
+    },
+    "priority_counts": {
+      "①": 0,
+      "②": 8,
+      "③": 7,
+      "④": 2,
+      "⑤": 5
+    },
+    "priority_unanalyzed": 0
+  },
+  {
     "date": "2026-12-30",
     "url": "reports/report_2026-12-30.html",
     "papers": 20,
@@ -19,9 +36,9 @@
   {
     "date": "2026-12-29",
     "url": "reports/report_2026-12-29.html",
-    "papers": 47,
+    "papers": 46,
     "score_5_counts": {
-      "MechInterp": 41,
+      "MechInterp": 40,
       "CompGen": 7
     },
     "priority_counts": {
@@ -29,7 +46,7 @@
       "②": 11,
       "③": 13,
       "④": 11,
-      "⑤": 11
+      "⑤": 10
     },
     "priority_unanalyzed": 0
   },
